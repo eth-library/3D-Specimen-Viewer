@@ -1,6 +1,6 @@
 {
   "name": "3d-specimen-viewer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "repository": "git@gitlab.ethz.ch:betim/3d-specimen-viewer.git",
   "author": "Tim Bernhard <tim@bernhard-webstudio.ch>",
   "license": "MIT",
