@@ -1,7 +1,12 @@
 import React, { FC } from "react";
-import { DAEModel, DirectionLight, GltfModel, OBJModel } from "react-3d-viewer";
-import { SpecimenViewer3DWrapper } from "./SpecimenViewer3D.styled";
+import {
+  DAEModel,
+  DirectionLight,
+  GltfModel,
+  OBJModel,
+} from "react-3d-viewer";
 import PhotogrammetryViewerWrapper from "../PhotogrammetryViewerWrapper/PhotogrammetryViewerWrapper";
+import { SpecimenViewer3DWrapper } from "./SpecimenViewer3D.styled";
 
 interface SpecimenViewer3DProps {
   src: string;
@@ -10,13 +15,27 @@ interface SpecimenViewer3DProps {
 const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
   props: SpecimenViewer3DProps
 ) => {
-  const fileEnding: string = props.src.split(".").pop() as string;
+  if (!props.src) {
+    return (
+      <SpecimenViewer3DWrapper>No 3D file specified.</SpecimenViewer3DWrapper>
+    );
+  }
 
-  switch (fileEnding.toLowerCase()) {
+  console.log(`Loading 3D model from ${props.src}`);
+  const fileEnding: string = props.src.split(".").pop() as string;
+  let fileType: string = fileEnding;
+  if (props.src.startsWith("data:")) {
+    fileType = props.src.split(";")[0].split("/")[1];
+  }
+
+  switch (fileType.toLowerCase()) {
     case "gltf":
+    case "glb":
       return (
         <SpecimenViewer3DWrapper>
-          <GltfModel src={props.src}></GltfModel>
+          <GltfModel src={props.src}>
+            {/* <AmbientLight color={0xffffff} /> */}
+          </GltfModel>
         </SpecimenViewer3DWrapper>
       );
     case "obj":
@@ -47,7 +66,8 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
 
   return (
     <SpecimenViewer3DWrapper>
-      SpecimenViewer3D Component
+      SpecimenViewer3D Component. Source "{props.src}" with type "{fileType}" is
+      not supported.
     </SpecimenViewer3DWrapper>
   );
 };

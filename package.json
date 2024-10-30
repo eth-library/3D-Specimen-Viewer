@@ -1,7 +1,10 @@
 {
   "name": "3d-specimen-viewer",
-  "version": "1.0.1",
-  "repository": "git@gitlab.ethz.ch:betim/3d-specimen-viewer.git",
+  "version": "1.0.2",
+  "repository": {
+    "type": "git",
+    "url": "git@gitlab.ethz.ch:betim/3d-specimen-viewer.git"
+  },
   "author": "Tim Bernhard <tim@bernhard-webstudio.ch>",
   "license": "MIT",
   "devDependencies": {
@@ -11,31 +14,39 @@
     "@rollup/plugin-typescript": "^12.1.1",
     "@types/jest": "^29.5.14",
     "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
     "@ulb-darmstadt/photogrammetry-viewer": "github:BernhardWebstudio/photogrammetry-viewer",
     "jest": "^29.7.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "postcss": "^8.4.47",
     "rollup": "^4.24.1",
     "rollup-plugin-dts": "^6.1.1",
+    "rollup-plugin-peer-deps-external": "^2.2.4",
+    "rollup-plugin-postcss": "^4.0.2",
+    "rollup-plugin-terser": "^7.0.2",
     "ts-jest": "^29.2.5",
     "tslib": "^2.8.0",
     "typescript": "^5.6.3"
   },
   "dependencies": {
-    "@types/react-dom": "^18.3.1",
     "react-3d-viewer": "^1.0.12",
     "react-spinners": "^0.14.1",
     "styled-components": "^6.1.13",
+    "three": "^0.169.0",
     "unzipit": "^1.4.3"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "scripts": {
     "rollup": "rollup -c",
     "build": "rollup -c",
-    "link-to-example": "ln"
+    "link-to-example": "cp -r ./dist/ ./3d-specimen-viewer-demo/node_modules/3d-specimen-viewer/dist"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
   "files": [
-    "dist"
+    "dist",
+    "src"
   ]
 }
