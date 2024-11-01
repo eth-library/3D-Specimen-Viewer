@@ -1,6 +1,6 @@
 {
   "name": "3d-specimen-viewer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "repository": {
     "type": "git",
     "url": "git@gitlab.ethz.ch:betim/3d-specimen-viewer.git"
@@ -11,6 +11,7 @@
     "@lit/react": "^1.0.6",
     "@rollup/plugin-commonjs": "^28.0.1",
     "@rollup/plugin-node-resolve": "^15.3.0",
+    "@rollup/plugin-terser": "^0.4.4",
     "@rollup/plugin-typescript": "^12.1.1",
     "@types/jest": "^29.5.14",
     "@types/react": "^18.3.12",
@@ -22,7 +23,6 @@
     "rollup-plugin-dts": "^6.1.1",
     "rollup-plugin-peer-deps-external": "^2.2.4",
     "rollup-plugin-postcss": "^4.0.2",
-    "rollup-plugin-terser": "^7.0.2",
     "ts-jest": "^29.2.5",
     "tslib": "^2.8.0",
     "typescript": "^5.6.3"
@@ -41,12 +41,16 @@
   "scripts": {
     "rollup": "rollup -c",
     "build": "rollup -c",
+    "prepare": "npm run build",
+    "prelink-to-example": "npm run build",
     "link-to-example": "cp -r ./dist/ ./3d-specimen-viewer-demo/node_modules/3d-specimen-viewer/dist"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
   "files": [
-    "dist",
-    "src"
+    "dist/",
+    "package.json",
+    "README.md"
   ]
 }

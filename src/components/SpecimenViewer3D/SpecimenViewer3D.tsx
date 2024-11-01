@@ -1,15 +1,12 @@
 import React, { FC } from "react";
-import {
-  DAEModel,
-  DirectionLight,
-  GltfModel,
-  OBJModel,
-} from "react-3d-viewer";
+import { DAEModel, DirectionLight, GltfModel, OBJModel } from "react-3d-viewer";
 import PhotogrammetryViewerWrapper from "../PhotogrammetryViewerWrapper/PhotogrammetryViewerWrapper";
 import { SpecimenViewer3DWrapper } from "./SpecimenViewer3D.styled";
 
 interface SpecimenViewer3DProps {
   src: string;
+  // data?: ArrayBuffer;
+  fileName?: string | null;
 }
 
 const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
@@ -22,9 +19,11 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
   }
 
   console.log(`Loading 3D model from ${props.src}`);
-  const fileEnding: string = props.src.split(".").pop() as string;
+  const relevantFileName: string =
+    props.fileName || props.src.split("/").pop() || "";
+  const fileEnding: string = relevantFileName.split(".").pop() as string;
   let fileType: string = fileEnding;
-  if (props.src.startsWith("data:")) {
+  if (props.src.startsWith("data:") && !props.fileName) {
     fileType = props.src.split(";")[0].split("/")[1];
   }
 
@@ -53,6 +52,7 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
         </SpecimenViewer3DWrapper>
       );
     case "p3v":
+    case "zip":
       return (
         <SpecimenViewer3DWrapper>
           <PhotogrammetryViewerWrapper
@@ -66,8 +66,8 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
 
   return (
     <SpecimenViewer3DWrapper>
-      SpecimenViewer3D Component. Source "{props.src}" with type "{fileType}" is
-      not supported.
+      SpecimenViewer3D Component. Source with type "{fileType}" is not
+      supported.
     </SpecimenViewer3DWrapper>
   );
 };

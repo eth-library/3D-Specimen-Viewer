@@ -7,6 +7,7 @@ interface AppProps {}
 
 function App() {
   const [model, setModel] = React.useState<string>("");
+  const [fileName, setFileName] = React.useState<string>("");
   const [loading, setLoading] = React.useState<boolean>(false);
 
   function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
@@ -16,6 +17,7 @@ function App() {
     }
     const file = event.target.files[0];
     if (file) {
+      setFileName(file.name);
       const reader = new FileReader();
       reader.onloadend = () => {
         console.log(reader, file);
@@ -28,9 +30,9 @@ function App() {
 
   const Model = () => {
     if (!loading) {
-      return <SpecimenViewer3D src={model} />;
+      return <SpecimenViewer3D src={model} fileName={fileName} />;
     }
-    return <div>Loading...</div>;
+    return <div>Loading file...</div>;
   };
 
   return (

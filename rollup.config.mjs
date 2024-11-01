@@ -7,7 +7,7 @@ import packageJson from "./package.json" with { type: "json" };
 
 import postcss from "rollup-plugin-postcss";
 
-import { terser } from "rollup-plugin-terser";
+import terser from "@rollup/plugin-terser";
 import peerDepsExternal from 'rollup-plugin-peer-deps-external';
 
 
@@ -42,7 +42,7 @@ export default [
       }],
     plugins: [
       peerDepsExternal(),
-      
+
       resolve(),
       commonjs(),
       typescript({ tsconfig: "./tsconfig.json" }),
