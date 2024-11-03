@@ -3,6 +3,25 @@
 This is a React component library to visualise 3D models,
 with a focus on 3D models of various specimen from scientific collections.
 
+Currently, the following file extensions are supported:
+
+- gltf, glb
+- stl,
+- obj,
+- p3v
+
+wherein the `p3v` file type is a new one specific to this react component;
+it supports using the [https://github.com/ULB-Darmstadt/photogrammetry-viewer](photogrammetry-viewer)
+with only one file provided.
+This file is a `zip` compressed directory, which must contain
+
+- an `.xml` file, which will be used as the camera and scan information,
+- an `.gltf` or `.glb` file, which will be used as the 3D file,
+- and the 2D images used to produce the 3D file. These may be in any format and folder, in theory, and simply be consistent in their filenames with what the scan information xml provides. However, for performance reasons, and since it is possible that the files suggested by the xml are not unambiguous, we recommend having them in a folder called `redof`, with lowercase file extensions `png` or `jpg`
+- (optional) an image called `hdr.png` or `hdr.jpg`, which will be used as the skybox image in the 3D-viewer
+
+
+
 ## Usage
 
 ### Install

@@ -1,9 +1,13 @@
 import { createComponent } from "@lit/react";
 import { PhotogrammetryViewer } from "@ulb-darmstadt/photogrammetry-viewer";
+import { PhotogrammetryViewerSettings } from "@ulb-darmstadt/photogrammetry-viewer/dist/public-settings";
 import React, { FC, useEffect, useState } from "react";
 import { BounceLoader } from "react-spinners";
 import { unzip, ZipEntry } from "unzipit";
-import { PhotogrammetryViewerWrapperWrapper } from "./PhotogrammetryViewerWrapper.styled";
+import {
+  PhotogrammetryViewerWrapperWrapper,
+  StatusWrapper,
+} from "./PhotogrammetryViewerWrapper.styled";
 
 interface PhotogrammetryViewerWrapperProps {
   src: string;
@@ -53,6 +57,74 @@ var truncate = function (
   );
 };
 
+class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
+  constructor(
+    private entries: { [key: string]: ZipEntry },
+    hdr: string | null
+  ) {
+    this.skyBoxImage = hdr;
+  }
+
+  skyBoxImage: string | null;
+
+  resolve2dFileURL(key: string): Promise<string> {
+    var file: ZipEntry | null = null;
+    const rootPath: string = Object.keys(this.entries)[0];
+    if (key in this.entries) {
+      file = this.entries[key];
+    } else {
+      // the "in" operator should be much faster
+      // than the search for the key as a substring in all keys
+      // it should therefore be generally worth it to check
+      // some defaults paths here
+      const possiblePrefixes = [
+        "redof/",
+        "edof/",
+        rootPath + "redof/",
+        rootPath + "edof/",
+      ];
+      const possibleSuffixes = [
+        ".jpg",
+        ".png",
+        ".jpeg",
+        ".JPG",
+        ".PNG",
+        ".JPEG",
+        ".gif",
+        ".GIF",
+      ];
+
+      for (const possiblePrefox of possiblePrefixes) {
+        for (const possibleSuffix of possibleSuffixes) {
+          const possibleFile = possiblePrefox + key + possibleSuffix;
+          if (possibleFile in this.entries) {
+            file = this.entries[possibleFile];
+            break;
+          }
+        }
+      }
+
+      // we did not find the target file in the zip with our default heuristics
+      // => search for all files which contain the key in their name, use the first one
+      if (file == null) {
+        // iterate keys of `entries` to find one containing `key`
+        for (const [entryKey, entry] of Object.entries(this.entries)) {
+          if (entryKey.includes(key)) {
+            file = entry;
+            break;
+          }
+        }
+      }
+    }
+    if (file != null) {
+      return entryToDataURL(file);
+    } else {
+      // raise error
+      throw new Error(`File not found in Zip: ${key}`);
+    }
+  }
+}
+
 const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   props: PhotogrammetryViewerWrapperProps
 ) => {
@@ -61,6 +133,8 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   const [error, setError] = useState<string | null>(null);
   const [cameraXml, setCameraXml] = useState<string>("");
   const [gltfData, setGltfData] = useState<string>("");
+  const [viewerSettings, setViewerSettings] =
+    useState<PhotogrammetryViewerSettings | null>(null);
 
   function handleError(error: any, when: string) {
     console.error("Error " + when + ":", error);
@@ -75,6 +149,8 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
           // find xml file in entries
           let cameraFound: boolean = false;
           let gltfFound: boolean = false;
+          console.log("Entries:", Object.keys(entries));
+          let hdr: string | null = null;
           for (const [name, entry] of Object.entries(entries)) {
             if (name.endsWith(".xml") && !cameraFound) {
               setStatus("Loading camera info...");
@@ -86,7 +162,10 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
               cameraFound = true;
             }
 
-            if (name.endsWith(".gltf") && !gltfFound) {
+            if (
+              (name.endsWith(".gltf") || name.endsWith(".glb")) &&
+              !gltfFound
+            ) {
               setStatus("Loading 3D image...");
               try {
                 setGltfData(await entryToDataURL(entry));
@@ -95,23 +174,41 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
               }
               gltfFound = true;
             }
+
+            if (gltfFound && cameraFound) {
+              break;
+            }
           }
 
-          window.pvHooks.addFilter(
-            "2d-image-url",
-            "bernhardwebstudio/3d-specimen-viewer",
-            (url: string) => {
+          // check whether there is a HDR image we can/want to use
+          const possibleHDRfiles = [
+            "hdr.jpg",
+            "hdr.jpeg",
+            "hdr.png",
+            "HDR.jpg",
+            "HDR.jpeg",
+            "HDR.png",
+          ];
+          await possibleHDRfiles.forEach(async (file) => {
+            if (file in entries) {
+              setStatus("Loading HDR image...");
               try {
-                return entryToDataURL(entries[url]);
+                hdr = await entryToDataURL(entries[file]);
               } catch (error: any) {
-                handleError(error, "converting 2d entry to base64");
-                return url; // return original URL if error occurs
+                handleError(error, "converting HDR to base64");
               }
             }
-          );
+          });
 
-          setStatus("Loaded.");
-          setLoaded(true);
+          if (gltfFound && cameraFound) {
+            setViewerSettings(new MyPhotogrammetryViewerSettings(entries, hdr));
+
+            setStatus("Loaded.");
+            setLoaded(true);
+          } else {
+            setError("Did not find required files in the package.");
+            console.log(gltfFound, cameraFound);
+          }
         })
         .catch((error) => {
           handleError(error, "decompressing zip file");
@@ -132,8 +229,10 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   } else if (!loaded) {
     return (
       <PhotogrammetryViewerWrapperWrapper>
-        <BounceLoader color="#32cd32" />
-        {status}
+        <StatusWrapper>
+          <BounceLoader color="#32cd32" />
+          {status}
+        </StatusWrapper>
       </PhotogrammetryViewerWrapperWrapper>
     );
   } else {
@@ -143,6 +242,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
           src2D="/"
           src3D={gltfData}
           srcScanInformation={cameraXml}
+          viewSettings={viewerSettings}
         />
       </PhotogrammetryViewerWrapperWrapper>
     );
