@@ -9,6 +9,7 @@ export const PhotogrammetryViewerWrapperWrapper = styled.div`
 `;
 
 export const StatusWrapper = styled.div`
+  text-align: center;
   position: relative;
   margin: auto;
   max-width: 100%;

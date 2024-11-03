@@ -129,12 +129,13 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   props: PhotogrammetryViewerWrapperProps
 ) => {
   const [loaded, setLoaded] = useState<boolean>(false);
-  const [status, setStatus] = useState<string>("Decompressing...");
+  const [status, setStatus] = useState<string>("Downloading...");
   const [error, setError] = useState<string | null>(null);
   const [cameraXml, setCameraXml] = useState<string>("");
   const [gltfData, setGltfData] = useState<string>("");
-  const [viewerSettings, setViewerSettings] =
-    useState<PhotogrammetryViewerSettings | null>(null);
+  const [viewerSettings, setViewerSettings] = useState<
+    PhotogrammetryViewerSettings | undefined
+  >(undefined);
 
   function handleError(error: any, when: string) {
     console.error("Error " + when + ":", error);
@@ -143,78 +144,91 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
 
   useEffect(() => {
     async function parseFile() {
-      unzip(props.src)
-        .then(async ({ entries }) => {
-          setStatus("Loading files...");
-          // find xml file in entries
-          let cameraFound: boolean = false;
-          let gltfFound: boolean = false;
-          console.log("Entries:", Object.keys(entries));
-          let hdr: string | null = null;
-          for (const [name, entry] of Object.entries(entries)) {
-            if (name.endsWith(".xml") && !cameraFound) {
-              setStatus("Loading camera info...");
-              try {
-                setCameraXml(await entryToDataURL(entry));
-              } catch (error: any) {
-                handleError(error, "converting XML to base64");
+      fetch(props.src)
+        .then(async (response) => {
+          return response.blob();
+        })
+        .then(async (blob) => {
+          setStatus("Decompressing...");
+
+          unzip(blob)
+            .then(async ({ entries }) => {
+              setStatus("Parsing files...");
+              // find xml file in entries
+              let cameraFound: boolean = false;
+              let gltfFound: boolean = false;
+              console.log("Entries:", Object.keys(entries));
+              let hdr: string | null = null;
+              for (const [name, entry] of Object.entries(entries)) {
+                if (name.endsWith(".xml") && !cameraFound) {
+                  setStatus("Loading camera info...");
+                  try {
+                    setCameraXml(await entryToDataURL(entry));
+                  } catch (error: any) {
+                    handleError(error, "converting XML to base64");
+                  }
+                  cameraFound = true;
+                }
+
+                if (
+                  (name.endsWith(".gltf") || name.endsWith(".glb")) &&
+                  !gltfFound
+                ) {
+                  setStatus("Loading 3D image...");
+                  try {
+                    setGltfData(await entryToDataURL(entry));
+                  } catch (error: any) {
+                    handleError(error, "converting gltf to base64");
+                  }
+                  gltfFound = true;
+                }
+
+                if (gltfFound && cameraFound) {
+                  break;
+                }
               }
-              cameraFound = true;
-            }
 
-            if (
-              (name.endsWith(".gltf") || name.endsWith(".glb")) &&
-              !gltfFound
-            ) {
-              setStatus("Loading 3D image...");
-              try {
-                setGltfData(await entryToDataURL(entry));
-              } catch (error: any) {
-                handleError(error, "converting gltf to base64");
+              setStatus("Looking for HDR image...");
+              // check whether there is a HDR image we can/want to use
+              const possibleHDRfiles = [
+                "hdr.jpg",
+                "hdr.jpeg",
+                "hdr.png",
+                "HDR.jpg",
+                "HDR.jpeg",
+                "HDR.png",
+              ];
+              for (const file of possibleHDRfiles) {
+                if (file in entries) {
+                  setStatus("Loading HDR image...");
+                  try {
+                    hdr = await entryToDataURL(entries[file]);
+                  } catch (error: any) {
+                    handleError(error, "converting HDR to base64");
+                  }
+                }
               }
-              gltfFound = true;
-            }
 
-            if (gltfFound && cameraFound) {
-              break;
-            }
-          }
+              if (gltfFound && cameraFound) {
+                setViewerSettings(
+                  new MyPhotogrammetryViewerSettings(entries, hdr)
+                );
 
-          // check whether there is a HDR image we can/want to use
-          const possibleHDRfiles = [
-            "hdr.jpg",
-            "hdr.jpeg",
-            "hdr.png",
-            "HDR.jpg",
-            "HDR.jpeg",
-            "HDR.png",
-          ];
-          await possibleHDRfiles.forEach(async (file) => {
-            if (file in entries) {
-              setStatus("Loading HDR image...");
-              try {
-                hdr = await entryToDataURL(entries[file]);
-              } catch (error: any) {
-                handleError(error, "converting HDR to base64");
+                setStatus("Loaded.");
+                setLoaded(true);
+              } else {
+                setError("Did not find required files in the package.");
+                console.log(gltfFound, cameraFound);
               }
-            }
-          });
-
-          if (gltfFound && cameraFound) {
-            setViewerSettings(new MyPhotogrammetryViewerSettings(entries, hdr));
-
-            setStatus("Loaded.");
-            setLoaded(true);
-          } else {
-            setError("Did not find required files in the package.");
-            console.log(gltfFound, cameraFound);
-          }
+            })
+            .catch((error) => {
+              handleError(error, "decompressing zip file");
+            });
         })
         .catch((error) => {
-          handleError(error, "decompressing zip file");
+          handleError(error, "loading file");
         });
     }
-
     if (!loaded) {
       parseFile();
     }

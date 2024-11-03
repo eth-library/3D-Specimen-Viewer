@@ -20,8 +20,6 @@ This file is a `zip` compressed directory, which must contain
 - and the 2D images used to produce the 3D file. These may be in any format and folder, in theory, and simply be consistent in their filenames with what the scan information xml provides. However, for performance reasons, and since it is possible that the files suggested by the xml are not unambiguous, we recommend having them in a folder called `redof`, with lowercase file extensions `png` or `jpg`
 - (optional) an image called `hdr.png` or `hdr.jpg`, which will be used as the skybox image in the 3D-viewer
 
-
-
 ## Usage
 
 ### Install
@@ -53,3 +51,8 @@ return (
 ## Demo
 
 This repository comes with a demo in [./3d-specimen-viewer-demo](https://gitlab.ethz.ch/betim/3d-specimen-viewer/-/tree/main/3d-specimen-viewer-demo).
+
+> [!WARNING]  
+> Data URLs are used to pass data from the `p3v` ZIP file to the photogrammetry-viewer.
+> This unfortunately poses a maximum size on the files in the ZIP (here: xml, 3d file and separate images).
+> As of 10/2024, these [limits](https://developer.mozilla.org/en-US/docs/Web/URI/Schemes/data#length_limitations) are: 32 MB for Firefox, 512 MB for Chromium browsers, and 2048 MB for Webkit browsers.
