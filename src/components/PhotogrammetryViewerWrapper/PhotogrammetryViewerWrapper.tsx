@@ -1,6 +1,7 @@
 import { createComponent } from "@lit/react";
 import { PhotogrammetryViewer } from "@ulb-darmstadt/photogrammetry-viewer";
 import { PhotogrammetryViewerSettings } from "@ulb-darmstadt/photogrammetry-viewer/dist/public-settings";
+import fetchProgress from "fetch-progress";
 import React, { FC, useEffect, useState } from "react";
 import { BounceLoader } from "react-spinners";
 import { unzip, ZipEntry } from "unzipit";
@@ -145,10 +146,17 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   useEffect(() => {
     async function parseFile() {
       fetch(props.src)
-        .then(async (response) => {
+        .then(
+          fetchProgress({
+            onProgress(progress) {
+              setStatus(`Downloading... ${Math.floor(progress.percentage)}%`);
+            },
+          })
+        )
+        .then((response) => {
           return response.blob();
         })
-        .then(async (blob) => {
+        .then((blob) => {
           setStatus("Decompressing...");
 
           unzip(blob)
