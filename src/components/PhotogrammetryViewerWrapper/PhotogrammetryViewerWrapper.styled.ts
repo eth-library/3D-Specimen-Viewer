@@ -4,6 +4,7 @@ export const PhotogrammetryViewerWrapperWrapper = styled.div`
   text-align: center;
   position: relative;
   margin: auto;
+  padding: 0;
   width: 100%;
   height: 100%;
   display: flex;
@@ -23,6 +24,10 @@ export const StatusWrapper = styled.div`
   text-align: center;
   position: relative;
   margin: auto;
-  max-width: 100%;
-  width: auto;
+  width: 100%;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
 `;
