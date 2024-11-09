@@ -25,6 +25,7 @@ export const StatusWrapper = styled.div`
   position: relative;
   margin: auto;
   width: 100%;
+  padding: 1em;
 
   display: flex;
   justify-content: center;

@@ -36,11 +36,13 @@ function App() {
   };
 
   return (
-    <div className="App">
+    <div className="App full-height">
       <h1>Example App</h1>
 
-      <input type="file" onChange={handleFileSelect} />
-
+      <label>
+        3D file
+        <input type="file" onChange={handleFileSelect} />
+      </label>
       <hr />
 
       <Model />
