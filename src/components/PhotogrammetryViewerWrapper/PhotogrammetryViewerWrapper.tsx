@@ -22,9 +22,10 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-async function entryToDataURL(entry: ZipEntry): Promise<string> {
+async function entryToURL(entry: ZipEntry): Promise<string> {
   try {
-    return (await blobToBase64((await entry.blob()) as Blob)) as string;
+    return URL.createObjectURL(await entry.blob());
+    // return (await blobToBase64((await entry.blob()) as Blob)) as string;
   } catch (error) {
     console.error(`Error reading entry: ${error}`, error);
     throw error;
@@ -118,7 +119,7 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
       }
     }
     if (file != null) {
-      return entryToDataURL(file);
+      return entryToURL(file);
     } else {
       // raise error
       throw new Error(`File not found in Zip: ${key}`);
@@ -171,7 +172,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
                 if (name.endsWith(".xml") && !cameraFound) {
                   setStatus("Loading camera info...");
                   try {
-                    setCameraXml(await entryToDataURL(entry));
+                    setCameraXml(await entryToURL(entry));
                   } catch (error: any) {
                     handleError(error, "converting XML to base64");
                   }
@@ -184,7 +185,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
                 ) {
                   setStatus("Loading 3D image...");
                   try {
-                    setGltfData(await entryToDataURL(entry));
+                    setGltfData(await entryToURL(entry));
                   } catch (error: any) {
                     handleError(error, "converting gltf to base64");
                   }
@@ -210,7 +211,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
                 if (file in entries) {
                   setStatus("Loading HDR image...");
                   try {
-                    hdr = await entryToDataURL(entries[file]);
+                    hdr = await entryToURL(entries[file]);
                   } catch (error: any) {
                     handleError(error, "converting HDR to base64");
                   }

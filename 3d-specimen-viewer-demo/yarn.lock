@@ -2413,7 +2413,7 @@
 
 "@ulb-darmstadt/photogrammetry-viewer@github:BernhardWebstudio/photogrammetry-viewer":
   version "0.0.5"
-  resolved "git+ssh://git@github.com/BernhardWebstudio/photogrammetry-viewer.git#3d9db1e3f8e3e39d20efd69323c36a3bfa3ee7a2"
+  resolved "git+ssh://git@github.com/BernhardWebstudio/photogrammetry-viewer.git#b83f13a79bb74b480723e9d5343e14d83117d215"
   dependencies:
     "@google/model-viewer" "^4.0.0"
     "@ui5/webcomponents" "^2.4.0"
