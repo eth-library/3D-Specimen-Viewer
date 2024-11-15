@@ -30,6 +30,7 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
   switch (fileType.toLowerCase()) {
     case "gltf":
     case "glb":
+    case "x-gltf-bin":
       return (
         <SpecimenViewer3DWrapper>
           <GltfModel src={props.src}>
@@ -38,6 +39,7 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
         </SpecimenViewer3DWrapper>
       );
     case "obj":
+    case "x-obj-bin":
       return (
         <SpecimenViewer3DWrapper>
           <OBJModel src={props.src} texPath="" />
