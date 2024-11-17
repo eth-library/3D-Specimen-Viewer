@@ -1,5 +1,6 @@
 import React, { FC } from "react";
-import { DAEModel, DirectionLight, GltfModel, OBJModel } from "react-3d-viewer";
+import { DAEModel, DirectionLight, OBJModel } from "react-3d-viewer";
+import GLBViewer from "../GLBViewer/GLBViewer";
 import PhotogrammetryViewerWrapper from "../PhotogrammetryViewerWrapper/PhotogrammetryViewerWrapper";
 import { SpecimenViewer3DWrapper } from "./SpecimenViewer3D.styled";
 
@@ -33,9 +34,7 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
     case "x-gltf-bin":
       return (
         <SpecimenViewer3DWrapper>
-          <GltfModel src={props.src}>
-            {/* <AmbientLight color={0xffffff} /> */}
-          </GltfModel>
+          <GLBViewer src={props.src} />
         </SpecimenViewer3DWrapper>
       );
     case "obj":

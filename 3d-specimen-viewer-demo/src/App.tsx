@@ -10,6 +10,18 @@ function App() {
   const [fileName, setFileName] = React.useState<string>("");
   const [loading, setLoading] = React.useState<boolean>(false);
 
+  const query = new URLSearchParams(window.location.search);
+  const asset: string | null = query.get("asset");
+
+  if (asset) {
+    return (
+      <div className="App full-height">
+        <h1>Example App</h1>
+        <SpecimenViewer3D src={asset} fileName={""} />
+      </div>
+    );
+  }
+
   function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
     setLoading(true);
     if (event.target.files == null) {
