@@ -1,6 +1,6 @@
 {
   "name": "3d-specimen-viewer",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "repository": {
     "type": "git",
     "url": "git@gitlab.ethz.ch:betim/3d-specimen-viewer.git"
@@ -28,8 +28,10 @@
     "typescript": "^5.6.3"
   },
   "dependencies": {
+    "@react-three/drei": "^9.117.0",
+    "@react-three/fiber": "^8.17.10",
     "fetch-progress": "github:GenieTim/fetch-progress",
-    "react-3d-viewer": "^1.0.12",
+    "leva": "^0.9.35",
     "react-spinners": "^0.14.1",
     "styled-components": "^6.1.13",
     "unzipit": "^1.4.3"
@@ -39,6 +41,11 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.169.0||^0.170.0"
+  },
+  "overrides": {
+    "leva": {
+      "@radix-ui/react-portal": "1.0.2"
+    }
   },
   "scripts": {
     "rollup": "rollup -c",

@@ -8,6 +8,8 @@ Currently, the following file extensions are supported:
 - gltf, glb
 - stl,
 - obj,
+- ply,
+- fbx,
 - p3v
 
 wherein the `p3v` file type is a new one specific to this react component;
