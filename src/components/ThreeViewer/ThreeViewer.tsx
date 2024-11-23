@@ -1,17 +1,14 @@
-import { Html, OrbitControls, useProgress } from "@react-three/drei";
+import { Html, OrbitControls, Text, useProgress } from "@react-three/drei";
 import { Canvas, LoaderProto, useLoader } from "@react-three/fiber";
 import { folder, useControls } from "leva";
 import React, { FC, Suspense } from "react";
 import { ThreeViewerWrapper } from "./ThreeViewer.styled";
+import { BufferGeometry, Scene } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
 
-interface ThreeViewerProps<T = unknown> {
+interface ThreeViewerProps {
   src: string;
-  loader: LoaderProto<T>;
-}
-
-function ProgressView() {
-  const { active, progress, errors, item, loaded, total } = useProgress();
-  return <Html center>{progress} % loaded</Html>;
+  loader: LoaderProto<unknown>;
 }
 
 const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
@@ -33,15 +30,40 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
     }
   );
 
-  const Model = () => {
-    const gltf = useLoader(props.loader, props.src);
-    return <primitive object={gltf.scene} scale={1} />;
+  const ProgressView = () => {
+    const { active, progress, errors, item, loaded, total } = useProgress();
+    return <Html center>{progress} % loaded</Html>;
   };
+
+  const Model = () => {
+    const modelLoaded = useLoader(props.loader, props.src);
+
+    if (modelLoaded instanceof Scene) {
+      return <primitive object={modelLoaded} scale={1} />;
+    } else if (modelLoaded.scene && modelLoaded.scene instanceof Scene) {
+      return <primitive object={modelLoaded.scene} scale={1} />;
+    } else if (
+      typeof modelLoaded == "object" &&
+      !Array.isArray(modelLoaded) &&
+      modelLoaded !== null
+    ) {
+      return <primitive object={modelLoaded} scale={1} />;
+    }
+
+    console.log("Loaded model", modelLoaded);
+    return (
+      <Text position={[0, 0, 0]} color="red">
+        Failed to load model.
+      </Text>
+    );
+  };
+
   return (
     <ThreeViewerWrapper>
       <Canvas>
         <Suspense fallback={<ProgressView />}>
           <ambientLight intensity={intensity} color={color} />
+          <directionalLight />
           <Model />
           <OrbitControls />
         </Suspense>

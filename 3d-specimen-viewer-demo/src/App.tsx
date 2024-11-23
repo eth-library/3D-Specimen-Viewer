@@ -16,7 +16,7 @@ function App() {
   if (asset) {
     return (
       <div className="App full-height">
-        <h1>Example App</h1>
+        <h1>Example 3D Viewer App</h1>
         <SpecimenViewer3D src={asset} fileName={""} />
       </div>
     );
@@ -30,13 +30,15 @@ function App() {
     const file = event.target.files[0];
     if (file) {
       setFileName(file.name);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        console.log(reader, file);
-        setModel(reader.result as string);
-        setLoading(false);
-      };
-      reader.readAsDataURL(file);
+      // const reader = new FileReader();
+      // reader.onloadend = () => {
+      //   console.log(reader, file);
+      //   setModel(reader.result as string);
+      //   setLoading(false);
+      // };
+      // reader.readAsDataURL(file);
+      setModel(URL.createObjectURL(file));
+      setLoading(false);
     }
   }
 
@@ -49,7 +51,7 @@ function App() {
 
   return (
     <div className="App full-height">
-      <h1>Example App</h1>
+      <h1>Example 3D Viewer App</h1>
 
       <label>
         3D file
