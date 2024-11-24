@@ -119,6 +119,7 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
       }
     }
     if (file != null) {
+      console.log("Resolved 2D file " + key + " to path in ZIP: " + file.name);
       return entryToURL(file);
     } else {
       // raise error
@@ -142,6 +143,11 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   function handleError(error: any, when: string) {
     console.error("Error " + when + ":", error);
     setError(truncate(error.message, 1000, "..."));
+  }
+
+  function logAndSetStatus(status: string) {
+    setStatus(status);
+    console.log(status);
   }
 
   useEffect(() => {
@@ -170,7 +176,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
               let hdr: string | null = null;
               for (const [name, entry] of Object.entries(entries)) {
                 if (name.endsWith(".xml") && !cameraFound) {
-                  setStatus("Loading camera info...");
+                  logAndSetStatus("Loading camera info from " + name + "...");
                   try {
                     setCameraXml(await entryToURL(entry));
                   } catch (error: any) {
@@ -183,7 +189,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
                   (name.endsWith(".gltf") || name.endsWith(".glb")) &&
                   !gltfFound
                 ) {
-                  setStatus("Loading 3D image...");
+                  logAndSetStatus("Loading 3D image from " + name + "...");
                   try {
                     setGltfData(await entryToURL(entry));
                   } catch (error: any) {
@@ -209,7 +215,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
               ];
               for (const file of possibleHDRfiles) {
                 if (file in entries) {
-                  setStatus("Loading HDR image...");
+                  logAndSetStatus("Loading HDR image from " + file + "...");
                   try {
                     hdr = await entryToURL(entries[file]);
                   } catch (error: any) {
@@ -266,6 +272,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
           src3D={gltfData}
           srcScanInformation={cameraXml}
           viewSettings={viewerSettings}
+          isYupTransformApplied={true}
         />
       </PhotogrammetryViewerWrapperWrapper>
     );
