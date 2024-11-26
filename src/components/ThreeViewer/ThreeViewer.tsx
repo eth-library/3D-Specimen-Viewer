@@ -2,9 +2,8 @@ import { Html, OrbitControls, Text, useProgress } from "@react-three/drei";
 import { Canvas, LoaderProto, useLoader } from "@react-three/fiber";
 import { folder, useControls } from "leva";
 import React, { FC, Suspense } from "react";
+import { Scene } from "three";
 import { ThreeViewerWrapper } from "./ThreeViewer.styled";
-import { BufferGeometry, Scene } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
 
 interface ThreeViewerProps {
   src: string;
@@ -12,17 +11,29 @@ interface ThreeViewerProps {
 }
 
 const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
-  const { intensity, color } = useControls(
+  const {
+    ambient_intensity,
+    directional_intensity,
+    directional_position,
+    ambient_color,
+  } = useControls(
     "Environment",
     {
       Light: folder({
-        intensity: {
+        ambient_intensity: {
           min: 0,
           max: 10,
           step: 0.1,
           value: Math.PI / 2,
         },
-        color: "#ffffff",
+        ambient_color: "#ffffff",
+        directional_intensity: {
+          min: 0,
+          max: 10,
+          step: 0.1,
+          value: Math.PI / 2,
+        },
+        directional_position: [0, 10, 10],
       }),
     },
     {
@@ -59,11 +70,18 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
   };
 
   return (
-    <ThreeViewerWrapper>
+    <ThreeViewerWrapper
+      style={{
+        backgroundColor: ambient_color,
+      }}
+    >
       <Canvas>
         <Suspense fallback={<ProgressView />}>
-          <ambientLight intensity={intensity} color={color} />
-          <directionalLight />
+          <ambientLight intensity={ambient_intensity} color={ambient_color} />
+          <directionalLight
+            intensity={directional_intensity}
+            position={directional_position}
+          />
           <Model />
           <OrbitControls />
         </Suspense>
