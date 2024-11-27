@@ -22,14 +22,14 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
       Light: folder({
         ambient_intensity: {
           min: 0,
-          max: 10,
+          max: 5,
           step: 0.1,
-          value: Math.PI / 2,
+          value: 1,
         },
-        ambient_color: "#ffffff",
+        ambient_color: "#c4c4c4",
         directional_intensity: {
           min: 0,
-          max: 10,
+          max: 5,
           step: 0.1,
           value: Math.PI / 2,
         },

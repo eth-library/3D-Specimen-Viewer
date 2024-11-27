@@ -1,7 +1,7 @@
 import { createComponent } from "@lit/react";
 import { PhotogrammetryViewer } from "@ulb-darmstadt/photogrammetry-viewer";
 import { PhotogrammetryViewerSettings } from "@ulb-darmstadt/photogrammetry-viewer/dist/public-settings";
-import fetchProgress from "fetch-progress";
+import fetchProgress, { FetchProgressInitOptions } from "fetch-progress";
 import React, { FC, useEffect, useState } from "react";
 import { BounceLoader } from "react-spinners";
 import { unzip, ZipEntry } from "unzipit";
@@ -128,6 +128,56 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
   }
 }
 
+/**
+ * Fetch from an URL, and/or read from cache if available
+ *
+ * @param url the URL to fetch
+ * @param progressHandler the progress handler for fetch-progress
+ * @returns
+ */
+function fetchOrLoadFromCache(
+  url: string,
+  progressHandler: FetchProgressInitOptions
+): Promise<Response> {
+  return caches.open("photogrammetry-viewer-cache").then((cache) => {
+    return cache.match(url).then((response) => {
+      if (response) {
+        console.log("Using cached response for " + url);
+        return response;
+      }
+      return fetch(url)
+        .then(fetchProgress(progressHandler))
+        .then(async (response) => {
+          response.headers.append("cached-time", Date.now().toString());
+          await cache.put(url, response.clone());
+          return response;
+        });
+    });
+  });
+}
+
+/**
+ * Delete outdated cache entries
+ *
+ * @returns
+ */
+function cleanupCache() {
+  return caches.open("photogrammetry-viewer-cache").then((cache) => {
+    cache.matchAll().then((responses) => {
+      responses.forEach((response: Response) => {
+        const responseDate: number = parseInt(
+          response.headers.get("cached-time") ?? Date.now().toString()
+        );
+        // 6 min of time
+        if ((Date.now() - responseDate) / 1000 > 360) {
+          console.log("Deleting outdated cache entry for " + response.url);
+          cache.delete(response.url);
+        }
+      });
+    });
+  });
+}
+
 const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   props: PhotogrammetryViewerWrapperProps
 ) => {
@@ -152,14 +202,13 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
 
   useEffect(() => {
     async function parseFile() {
-      fetch(props.src)
-        .then(
-          fetchProgress({
-            onProgress(progress) {
-              setStatus(`Downloading... ${Math.floor(progress.percentage)}%`);
-            },
-          })
-        )
+      const cache = await caches.open("photogrammetry-viewer-cache");
+
+      fetchOrLoadFromCache(props.src, {
+        onProgress(progress) {
+          setStatus(`Downloading... ${Math.floor(progress.percentage)}%`);
+        },
+      })
         .then((response) => {
           return response.blob();
         })
@@ -246,6 +295,7 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
     }
     if (!loaded) {
       parseFile();
+      cleanupCache();
     }
   }, [props.src]);
 
