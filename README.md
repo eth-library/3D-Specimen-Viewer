@@ -1,30 +1,93 @@
 # 3D Specimen Viewer
 
-This is a React component library to visualise 3D models,
+This is a React component library to visualize 3D models,
 with a focus on 3D models of various specimen from scientific collections.
 
-Currently, the following file extensions are supported:
+## Table of contents
 
-- gltf, glb
+- [3D Specimen Viewer](#3d-specimen-viewer)
+  - [Table of contents](#table-of-contents)
+  - [Supported files](#supported-files)
+  - [.p3v Files](#p3v-files)
+    - [Example](#example)
+  - [Other files](#other-files)
+  - [Developer's Usage](#developers-usage)
+    - [Installation](#installation)
+    - [Usage](#usage)
+  - [Demo](#demo)
+
+## Supported files
+
+Currently, the following file-types as detected by extensions are supported:
+
+- gltf,
+- glb,
 - stl,
 - obj,
 - ply,
 - fbx,
-- p3v
+- [p3v](#p3v-files)
 
-wherein the `p3v` file type is a new one specific to this react component;
+wherein the `p3v` file type is a new one specific to this react component, see the [this section](#p3v-files) for details;
 it supports using the [https://github.com/ULB-Darmstadt/photogrammetry-viewer](photogrammetry-viewer)
 with only one file provided.
-This file is a `zip` compressed directory, which must contain
+
+## .p3v Files
+
+The `.p3v` file-type is a custom file-type introduced by this component.
+The motivation for introducing a custom file-type is the limitation in various collection databases of uniquely associating files that belong together.
+Such a set of files belonging together is, for example, given for photogrammetry,
+where many 2D images come together to construct one 3D image.
+
+The [https://github.com/ULB-Darmstadt/photogrammetry-viewer](photogrammetry-viewer) is included as one of the viewers of this component. It allows to view the 3D image side-by-side with the source 2D images.
+As a consequence, it requires this full set of files.
+
+This `.p3v` file-type is a `zip` compressed directory, which must contain
 
 - an `.xml` file, which will be used as the camera and scan information (at the moment, only the xml format from Agisoft is supported),
-- an `.gltf` or `.glb` file, which will be used as the 3D file,
+- a `.gltf` or `.glb` file, which will be used as the source for the 3D viewer part,
 - and the 2D images used to produce the 3D file. These may be in any format and folder, in theory, and simply be consistent in their filenames with what the scan information xml provides. However, for performance reasons, and since it is possible that the files suggested by the xml are not unambiguous, we recommend having them in a folder called `redof`, with lowercase file extensions `png` or `jpg`
-- (optional) an image called `hdr.png` or `hdr.jpg`, which will be used as the skybox image in the 3D-viewer
+- (optional) an image called `hdr.png` or `hdr.jpg`, which will be used as the sky-box image in the 3D-viewer
 
-## Usage
+More files are allowed in the ZIP; however, they are simply ignored.
 
-### Install
+> [!IMPORTANT]
+> The first files with the respective file endings are used (for the xml and 3D files).
+> Correspondingly, make sure no other files with the same ending are included in the package.
+
+### Example
+
+An example file could be build like this:
+
+`example.zip.p3v`
+
+```
+.
+├── camera.xml
+├── example-p3v-3dfile.glb
+└── redof
+    ├── image_000.jpg
+    ├── image_001.jpg
+    └── image_002.jpg
+    └── ...
+```
+
+## Other files
+
+For completeness, this viewer also serves a small basis of additional files that are not concerned with 3d,
+such as images or video.
+The motivation here is to be a bit easygoing with collection databases employing this viewer in some way
+which is not guarding against calling it for other file types
+(Specify, for example, where access to the viewer could be implemented as a button (`web-link`) on the same level as any other asset; notably, one might consider integrating this React component into Specify, but that petition was unfortunately declined).
+Since the viewer's primary purpose is to be a **3d**-viewer, these other file types shall not be documented further here.
+
+## Developer's Usage
+
+Since this repository contains a React component,
+the following documentation is tailored towards developers
+and assumes basic knowledge of what you are doing.
+
+### Installation
 
 ```bash
 yarn add 3d-specimen-viewer
@@ -53,8 +116,3 @@ return (
 ## Demo
 
 This repository comes with a demo in [./3d-specimen-viewer-demo](https://gitlab.ethz.ch/betim/3d-specimen-viewer/-/tree/main/3d-specimen-viewer-demo).
-
-> [!WARNING]  
-> Data URLs are used to pass data from the `p3v` ZIP file to the photogrammetry-viewer.
-> This unfortunately poses a maximum size on the files in the ZIP (here: xml, 3d file and separate images).
-> As of 10/2024, these [limits](https://developer.mozilla.org/en-US/docs/Web/URI/Schemes/data#length_limitations) are: 32 MB for Firefox, 512 MB for Chromium browsers, and 2048 MB for Webkit browsers.

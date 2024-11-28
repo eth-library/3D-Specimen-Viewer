@@ -2,7 +2,8 @@ import { Html, OrbitControls, Text, useProgress } from "@react-three/drei";
 import { Canvas, LoaderProto, useLoader } from "@react-three/fiber";
 import { folder, useControls } from "leva";
 import React, { FC, Suspense } from "react";
-import { Scene } from "three";
+import { Scene, Vector3 } from "three";
+import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 import { ThreeViewerWrapper } from "./ThreeViewer.styled";
 
 interface ThreeViewerProps {
@@ -10,7 +11,15 @@ interface ThreeViewerProps {
   loader: LoaderProto<unknown>;
 }
 
+/**
+ * A general purpose 3D viewer component, using three.js and react-three-fiber.
+ * Comes with basic controls for environment and direct lighting.
+ *
+ * @param props
+ * @returns
+ */
 const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
+  // setup the controls using leva
   const {
     ambient_intensity,
     directional_intensity,
@@ -41,19 +50,37 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
     }
   );
 
+  // progress bar while loading the model
   const ProgressView = () => {
     const { active, progress, errors, item, loaded, total } = useProgress();
-    return <Html center>{progress} % loaded</Html>;
+    return (
+      <Html
+        center
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <LoadingIndicator statusMessage={progress + "% loaded"} />
+      </Html>
+    );
   };
 
+  // the 3D model component, uses the provided loader to load the model
   const Model = () => {
     const modelLoaded = useLoader(props.loader, props.src);
 
+    // depending on the loader / the file type, a different primitive is returned
     if (modelLoaded instanceof Scene) {
       return <primitive object={modelLoaded} scale={1} />;
     } else if (modelLoaded.scene && modelLoaded.scene instanceof Scene) {
       return <primitive object={modelLoaded.scene} scale={1} />;
-    } else if (
+    }
+    // fallback as long as the loaded model is an object
+    else if (
       typeof modelLoaded == "object" &&
       !Array.isArray(modelLoaded) &&
       modelLoaded !== null
@@ -61,7 +88,13 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
       return <primitive object={modelLoaded} scale={1} />;
     }
 
-    console.log("Loaded model", modelLoaded);
+    // otherwise, in this case, log an error and display a message
+    // so far, only happens if the source is not valid, have yet to find other examples
+    console.log("Loaded model did not support any available option", {
+      model: modelLoaded,
+      src: props.src,
+      loader: props.loader,
+    });
     return (
       <Text position={[0, 0, 0]} color="red">
         Failed to load model.
@@ -69,13 +102,19 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
     );
   };
 
+  // the actual 3D viewer component
   return (
     <ThreeViewerWrapper
       style={{
         backgroundColor: ambient_color,
       }}
     >
-      <Canvas>
+      <Canvas
+        camera={{
+          position: [5, 5, 5],
+          fov: 75,
+        }}
+      >
         <Suspense fallback={<ProgressView />}>
           <ambientLight intensity={ambient_intensity} color={ambient_color} />
           <directionalLight

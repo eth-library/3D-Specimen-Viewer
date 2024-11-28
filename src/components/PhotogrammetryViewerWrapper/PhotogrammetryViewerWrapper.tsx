@@ -5,60 +5,43 @@ import fetchProgress, { FetchProgressInitOptions } from "fetch-progress";
 import React, { FC, useEffect, useState } from "react";
 import { BounceLoader } from "react-spinners";
 import { unzip, ZipEntry } from "unzipit";
-import {
-  PhotogrammetryViewerWrapperWrapper,
-  StatusWrapper,
-} from "./PhotogrammetryViewerWrapper.styled";
+import { PhotogrammetryViewerWrapperWrapper } from "./PhotogrammetryViewerWrapper.styled";
+import { truncate } from "../../utils/string-utils";
+import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 
 interface PhotogrammetryViewerWrapperProps {
   src: string;
 }
 
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, _) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.readAsDataURL(blob);
-  });
-}
-
+/**
+ * Convert a zip entry to an URL that can be used to load the file, e.g. using `fetch`.
+ *
+ * Note that this function returns a Promise that resolves to an object URL,
+ * which is not automatically invalidated/revoked.
+ * If you can, try to invalidate the URL when you're done with it.
+ *
+ * @param entry the zip entry to convert to an object (formerly data) URL
+ * @returns
+ */
 async function entryToURL(entry: ZipEntry): Promise<string> {
   try {
     return URL.createObjectURL(await entry.blob());
-    // return (await blobToBase64((await entry.blob()) as Blob)) as string;
   } catch (error) {
     console.error(`Error reading entry: ${error}`, error);
     throw error;
   }
 }
 
+// translate the lit element to a react component
 const PhotogrammetryViewerComponent = createComponent({
   tagName: "photogrammetry-viewer",
   elementClass: PhotogrammetryViewer,
   react: React,
 });
 
-var truncate = function (
-  fullStr: string,
-  strLen: int,
-  separator: string | null = null
-) {
-  if (fullStr.length <= strLen) return fullStr;
-
-  separator = separator || "...";
-
-  var sepLen = separator.length,
-    charsToShow = strLen - sepLen,
-    frontChars = Math.ceil(charsToShow / 2),
-    backChars = Math.floor(charsToShow / 2);
-
-  return (
-    fullStr.substr(0, frontChars) +
-    separator +
-    fullStr.substr(fullStr.length - backChars)
-  );
-};
-
+/**
+ * Overrides the settings in order to do manual loading of the 2D images
+ */
 class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
   constructor(
     private entries: { [key: string]: ZipEntry },
@@ -69,6 +52,12 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
 
   skyBoxImage: string | null;
 
+  /**
+   * Loads a 2D image file from the ZIP file, returns its content as an URL
+   *
+   * @param key the 2D image file name
+   * @returns a promise to the 2D image file URL
+   */
   resolve2dFileURL(key: string): Promise<string> {
     var file: ZipEntry | null = null;
     const rootPath: string = Object.keys(this.entries)[0];
@@ -129,7 +118,8 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
 }
 
 /**
- * Fetch from an URL, and/or read from cache if available
+ * Fetch from an URL, and/or read from cache if available.
+ * If not available, fetch from the URL and store in cache.
  *
  * @param url the URL to fetch
  * @param progressHandler the progress handler for fetch-progress
@@ -148,8 +138,13 @@ function fetchOrLoadFromCache(
       return fetch(url)
         .then(fetchProgress(progressHandler))
         .then(async (response) => {
-          response.headers.append("cached-time", Date.now().toString());
-          await cache.put(url, response.clone());
+          // only cache http and https schemes, others, such as data or blob, are not supported
+          // by the cache API
+          if (url.startsWith("http:") || url.startsWith("https:")) {
+            console.info("Caching response for " + url);
+            response.headers.append("cached-time", Date.now().toString());
+            await cache.put(url, response.clone());
+          }
           return response;
         });
     });
@@ -158,6 +153,8 @@ function fetchOrLoadFromCache(
 
 /**
  * Delete outdated cache entries
+ *
+ * Since we use relatively large files, it's a good idea to periodically clean up the cache to make space.
  *
  * @returns
  */
@@ -168,7 +165,8 @@ function cleanupCache() {
         const responseDate: number = parseInt(
           response.headers.get("cached-time") ?? Date.now().toString()
         );
-        // 6 min of time
+        // We assume 6 min of time to be an appropriate age to delete the cache entry
+        // It's a trade-off between cache efficiency and memory usage
         if ((Date.now() - responseDate) / 1000 > 360) {
           console.log("Deleting outdated cache entry for " + response.url);
           cache.delete(response.url);
@@ -178,6 +176,12 @@ function cleanupCache() {
   });
 }
 
+/**
+ * The React wrapper for the PhotogrammetryViewer lit element.
+ *
+ * @param props
+ * @returns
+ */
 const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   props: PhotogrammetryViewerWrapperProps
 ) => {
@@ -200,21 +204,23 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
     console.log(status);
   }
 
+  // useEffect to handle the file download and parsing only once per props change
   useEffect(() => {
     async function parseFile() {
-      const cache = await caches.open("photogrammetry-viewer-cache");
-
+      // load the zip file
       fetchOrLoadFromCache(props.src, {
         onProgress(progress) {
           setStatus(`Downloading... ${Math.floor(progress.percentage)}%`);
         },
       })
+        // convert the zip file
         .then((response) => {
           return response.blob();
         })
         .then((blob) => {
           setStatus("Decompressing...");
 
+          // actually unzip the file
           unzip(blob)
             .then(async ({ entries }) => {
               setStatus("Parsing files...");
@@ -281,7 +287,15 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
                 setStatus("Loaded.");
                 setLoaded(true);
               } else {
-                setError("Did not find required files in the package.");
+                let errorText: string =
+                  "Did not find required files in the package.";
+                if (!gltfFound) {
+                  errorText += "\n3D image data has not been found.";
+                }
+                if (!cameraFound) {
+                  errorText += "\nNo XML file with camera info has been found.";
+                }
+                setError(errorText);
                 console.log(gltfFound, cameraFound);
               }
             })
@@ -300,21 +314,21 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
   }, [props.src]);
 
   if (error != null) {
+    // exit with error message if there has been one
     return (
       <PhotogrammetryViewerWrapperWrapper>
         Error: {error}
       </PhotogrammetryViewerWrapperWrapper>
     );
   } else if (!loaded) {
+    // display a loading spinner while waiting for the files
     return (
       <PhotogrammetryViewerWrapperWrapper>
-        <StatusWrapper>
-          <BounceLoader color="#32cd32" />
-          {status}
-        </StatusWrapper>
+        <LoadingIndicator statusMessage={status} />
       </PhotogrammetryViewerWrapperWrapper>
     );
   } else {
+    // finally all loaded without errors -> actually show the photogrammetry viewer
     return (
       <PhotogrammetryViewerWrapperWrapper>
         <PhotogrammetryViewerComponent
