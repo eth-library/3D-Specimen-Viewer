@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled from 'styled-components';
 
 export const StatusWrapper = styled.div`
   text-align: center;

@@ -3,8 +3,11 @@ import "./App.css";
 
 import { SpecimenViewer3D } from "3d-specimen-viewer";
 
-interface AppProps {}
-
+/**
+ * A basic file selector which passes the selected file to the specimen-3D-viewer component.
+ * 
+ * @returns things for React to render
+ */
 function App() {
   const [model, setModel] = React.useState<string>("");
   const [fileName, setFileName] = React.useState<string>("");

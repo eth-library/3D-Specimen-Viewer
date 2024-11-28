@@ -1,9 +1,10 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import PhotogrammetryViewerWrapper from './PhotogrammetryViewerWrapper';
 
 it('It should mount', () => {
   const div = document.createElement('div');
-  ReactDOM.render(<PhotogrammetryViewerWrapper src="" />, div);
-  ReactDOM.unmountComponentAtNode(div);
+  const root = createRoot(div);
+  root.render(<PhotogrammetryViewerWrapper src="" />);
+  root.unmount();
 });

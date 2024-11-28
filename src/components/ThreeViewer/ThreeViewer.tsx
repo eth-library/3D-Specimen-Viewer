@@ -1,10 +1,11 @@
-import { Html, OrbitControls, Text, useProgress } from "@react-three/drei";
-import { Canvas, LoaderProto, useLoader } from "@react-three/fiber";
-import { folder, useControls } from "leva";
-import React, { FC, Suspense } from "react";
-import { Scene, Vector3 } from "three";
-import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
-import { ThreeViewerWrapper } from "./ThreeViewer.styled";
+/* eslint react/no-unknown-property: 0 */
+import {Html, OrbitControls, Text, useProgress} from '@react-three/drei';
+import {Canvas, LoaderProto, useLoader} from '@react-three/fiber';
+import {folder, useControls} from 'leva';
+import React, {FC, Suspense} from 'react';
+import {Scene} from 'three';
+import LoadingIndicator from '../LoadingIndicator/LoadingIndicator';
+import {ThreeViewerWrapper} from './ThreeViewer.styled';
 
 interface ThreeViewerProps {
   src: string;
@@ -21,50 +22,50 @@ interface ThreeViewerProps {
 const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
   // setup the controls using leva
   const {
-    ambient_intensity,
-    directional_intensity,
-    directional_position,
-    ambient_color,
+    ambientIntensity,
+    directionalIntensity,
+    directionalPosition,
+    ambientColor,
   } = useControls(
-    "Environment",
-    {
-      Light: folder({
-        ambient_intensity: {
-          min: 0,
-          max: 5,
-          step: 0.1,
-          value: 1,
-        },
-        ambient_color: "#c4c4c4",
-        directional_intensity: {
-          min: 0,
-          max: 5,
-          step: 0.1,
-          value: Math.PI / 2,
-        },
-        directional_position: [0, 10, 10],
-      }),
-    },
-    {
-      collapsed: true,
-    }
+      'Environment',
+      {
+        Light: folder({
+          ambientIntensity: {
+            min: 0,
+            max: 5,
+            step: 0.1,
+            value: 1,
+          },
+          ambientColor: '#c4c4c4',
+          directionalIntensity: {
+            min: 0,
+            max: 5,
+            step: 0.1,
+            value: Math.PI / 2,
+          },
+          directionalPosition: [0, 10, 10],
+        }),
+      },
+      {
+        collapsed: true,
+      },
   );
 
   // progress bar while loading the model
   const ProgressView = () => {
-    const { active, progress, errors, item, loaded, total } = useProgress();
+    const {progress} = useProgress();
     return (
       <Html
         center
         style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
         }}
       >
-        <LoadingIndicator statusMessage={progress + "% loaded"} />
+        <LoadingIndicator statusMessage={progress + '% loaded'} />
       </Html>
     );
   };
@@ -78,19 +79,18 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
       return <primitive object={modelLoaded} scale={1} />;
     } else if (modelLoaded.scene && modelLoaded.scene instanceof Scene) {
       return <primitive object={modelLoaded.scene} scale={1} />;
-    }
-    // fallback as long as the loaded model is an object
-    else if (
-      typeof modelLoaded == "object" &&
+    } else if (
+      typeof modelLoaded == 'object' &&
       !Array.isArray(modelLoaded) &&
       modelLoaded !== null
     ) {
+      // fallback as long as the loaded model is an object
       return <primitive object={modelLoaded} scale={1} />;
     }
 
     // otherwise, in this case, log an error and display a message
     // so far, only happens if the source is not valid, have yet to find other examples
-    console.log("Loaded model did not support any available option", {
+    console.log('Loaded model did not support any available option', {
       model: modelLoaded,
       src: props.src,
       loader: props.loader,
@@ -106,7 +106,7 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
   return (
     <ThreeViewerWrapper
       style={{
-        backgroundColor: ambient_color,
+        backgroundColor: ambientColor,
       }}
     >
       <Canvas
@@ -116,10 +116,10 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
         }}
       >
         <Suspense fallback={<ProgressView />}>
-          <ambientLight intensity={ambient_intensity} color={ambient_color} />
+          <ambientLight intensity={ambientIntensity} color={ambientColor} />
           <directionalLight
-            intensity={directional_intensity}
-            position={directional_position}
+            intensity={directionalIntensity}
+            position={directionalPosition}
           />
           <Model />
           <OrbitControls />

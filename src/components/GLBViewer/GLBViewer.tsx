@@ -1,36 +1,36 @@
-import { ModelViewerElement } from "@google/model-viewer";
-import { createComponent } from "@lit/react";
-import React, { FC } from "react";
-import { GLBViewerWrapper } from "./GLBViewer.styled";
-import { folder, useControls } from "leva";
+import {ModelViewerElement} from '@google/model-viewer';
+import {createComponent} from '@lit/react';
+import React, {FC} from 'react';
+import {GLBViewerWrapper} from './GLBViewer.styled';
+import {folder, useControls} from 'leva';
 
 interface GLBViewerProps {
   src: string;
 }
 
 const ModelViewerComponent = createComponent({
-  tagName: "model-viewer",
+  tagName: 'model-viewer',
   elementClass: ModelViewerElement,
   react: React,
 });
 
 const GLBViewer: FC<GLBViewerProps> = (props: GLBViewerProps) => {
-  const { intensity, background } = useControls(
-    "Environment",
-    {
-      background: "#fff",
-      Light: folder({
-        intensity: {
-          min: 0,
-          max: 5,
-          step: 0.1,
-          value: 1,
-        },
-      }),
-    },
-    {
-      collapsed: true,
-    }
+  const {intensity, background} = useControls(
+      'Environment',
+      {
+        background: '#fff',
+        Light: folder({
+          intensity: {
+            min: 0,
+            max: 5,
+            step: 0.1,
+            value: 1,
+          },
+        }),
+      },
+      {
+        collapsed: true,
+      },
   );
 
   return (

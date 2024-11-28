@@ -1,9 +1,10 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
 import GLBViewer from './GLBViewer';
+import {createRoot} from 'react-dom/client';
 
 it('It should mount', () => {
   const div = document.createElement('div');
-  ReactDOM.render(<GLBViewer src="" />, div);
-  ReactDOM.unmountComponentAtNode(div);
+  const root = createRoot(div);
+  root.render(<GLBViewer src="" />);
+  root.unmount();
 });

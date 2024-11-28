@@ -1,13 +1,13 @@
-import React, { FC, Suspense } from "react";
-import { StatusWrapper } from "./LoadingIndicator.styled";
-import { BounceLoader } from "react-spinners";
+import React, {FC} from 'react';
+import {StatusWrapper} from './LoadingIndicator.styled';
+import {BounceLoader} from 'react-spinners';
 
 interface LoadingIndicatorProps {
   statusMessage: string;
 }
 
 const LoadingIndicator: FC<LoadingIndicatorProps> = (
-  props: LoadingIndicatorProps
+    props: LoadingIndicatorProps,
 ) => {
   return (
     <StatusWrapper>
