@@ -23,7 +23,7 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
 ) => {
   if (!props.src) {
     return (
-      <SpecimenViewer3DWrapper>No 3D file specified.</SpecimenViewer3DWrapper>
+      <SpecimenViewer3DWrapper>No 3D file given.</SpecimenViewer3DWrapper>
     );
   }
 

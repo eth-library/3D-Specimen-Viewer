@@ -54,12 +54,13 @@ More files are allowed in the ZIP; however, they are simply ignored.
 > [!IMPORTANT]
 > The first files with the respective file endings are used (for the xml and 3D files).
 > Correspondingly, make sure no other files with the same ending are included in the package.
+> Similarly, there should not be unrelated files with the same identifier as the 2D images.
 
 ### Example
 
-An example file could be build like this:
+In minimum, an example file could be build like this:
 
-`example.zip.p3v`
+`minimal-example.zip.p3v`
 
 ```
 .
@@ -68,9 +69,33 @@ An example file could be build like this:
 └── redof
     ├── image_000.jpg
     ├── image_001.jpg
-    └── image_002.jpg
+    ├── image_002.jpg
     └── ...
 ```
+
+the following would be valid just as well:
+
+`larger-example.zip.p3v`
+
+```
+.
+├── cameras.xml
+├── CamPos.txt
+├── Model
+│   ├── example-p3v-3dfile.gltf
+│   ├── example.psx
+│   ├── example.mtl
+│   ├── example.png
+│   └── ...
+└── images-2d
+    ├── image_000.PNG
+    ├── image_001.PNG
+    ├── image_002.PNG
+    └── ...
+```
+
+Nonetheless, we recommend to build the zip file in the minimum configuration,
+in order to reduce the filesize and therewith the loading times when displaying the `.p3v` file.
 
 ## Other files
 
