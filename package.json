@@ -7,8 +7,15 @@
   },
   "author": "Tim Bernhard <tim@bernhard-webstudio.ch>",
   "license": "MIT",
+  "dependencies": {
+    "@react-three/drei": "^9.117.0",
+    "@react-three/fiber": "^8.17.10",
+    "fetch-progress": "github:GenieTim/fetch-progress",
+    "leva": "^0.9.35",
+    "react-spinners": "^0.14.1",
+    "unzipit": "^1.4.3"
+  },
   "devDependencies": {
-    "@lit/react": "^1.0.6",
     "@rollup/plugin-commonjs": "^28.0.1",
     "@rollup/plugin-node-resolve": "^15.3.0",
     "@rollup/plugin-terser": "^0.4.4",
@@ -33,19 +40,12 @@
     "tslib": "^2.8.0",
     "typescript": "^5.6.3"
   },
-  "dependencies": {
-    "@react-three/drei": "^9.117.0",
-    "@react-three/fiber": "^8.17.10",
-    "fetch-progress": "github:GenieTim/fetch-progress",
-    "leva": "^0.9.35",
-    "react-spinners": "^0.14.1",
-    "styled-components": "^6.1.13",
-    "unzipit": "^1.4.3"
-  },
   "peerDependencies": {
+    "@lit/react": "^1.0.6",
     "@google/model-viewer": "^4.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "styled-components": "^6.1.13",
     "three": "^0.169.0||^0.170.0"
   },
   "overrides": {
@@ -58,7 +58,8 @@
     "build": "rollup -c",
     "prepare": "npm run build",
     "prelink-to-example": "npm run build",
-    "link-to-example": "cp -r ./dist/ ./3d-specimen-viewer-demo/node_modules/3d-specimen-viewer/dist"
+    "link-to-example": "cp -r ./dist/ ./3d-specimen-viewer-demo/node_modules/3d-specimen-viewer/dist && rm -rf ./3d-specimen-viewer-demo/node_modules/.vite",
+    "test": "jest"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",

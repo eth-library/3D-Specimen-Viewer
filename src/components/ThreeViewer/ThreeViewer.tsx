@@ -34,7 +34,7 @@ const ProgressView = () => {
 // the 3D model component, uses the provided loader to load the model
 const Model: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
   // reference the camera to set appropriate positions
-  // const {camera} = useThree();
+  const {camera} = useThree();
 
   const modelLoaded = useLoader(props.loader, props.src);
 
@@ -60,8 +60,8 @@ const Model: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
       const size = box.getSize(new Vector3()).length();
       const center = box.getCenter(new Vector3());
 
-      // camera.position.set(center.x, center.y, center.z + size * 1.5);
-      // camera.lookAt(center);
+      camera.position.set(center.x, center.y, center.z + size * 1.25);
+      camera.lookAt(center);
       console.log('Calculated bounding box of model, re-set camera', {
         box: box,
         size: size,
@@ -137,6 +137,10 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
       <Canvas
         camera={{
           position: [15, 15, 15],
+        }}
+        style={{
+          width: '100%',
+          height: '100%',
         }}
       >
         <Suspense fallback={<ProgressView />}>
