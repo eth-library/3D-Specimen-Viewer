@@ -1,50 +1,22 @@
-# React + TypeScript + Vite
+# 3d-specimen-viewer Demo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This is a small demo application showcasing the usage of the `SpecimenViewer3D` react component.
 
-Currently, two official plugins are available:
+## What, How?
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+This small application provides a file input, which can be used to choose a file supported by the
+`3d-specimen-viewer` npm package, which will then be shown.
 
-## Expanding the ESLint configuration
+## Developer's Usage
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+Since this repository contains a React component,
+the following documentation is tailored towards developers
+and assumes basic knowledge of what you are doing.
 
-- Configure the top-level `parserOptions` property like this:
+### Installation
 
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
-
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
-
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
-
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
-```
+1. Clone this repository, `git clone git@gitlab.ethz.ch:psa/photogrammetry-viewer/3d-specimen-viewer.git`
+2. Switch into the demo folder, `cd 3d-specimen-viewer/3d-specimen-viewer-demo`
+3. Install all dependencies, `npm install`
+4. Build the parent project if you have it modified, `cd .. && npm run link-to-example`
+5. Start building this project, and the corresponding server to look at it, `cd 3d-specimen-viewer-demo && npm run dev`

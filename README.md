@@ -140,4 +140,4 @@ return (
 
 ## Demo
 
-This repository comes with a demo in [./3d-specimen-viewer-demo](https://gitlab.ethz.ch/betim/3d-specimen-viewer/-/tree/main/3d-specimen-viewer-demo).
+This repository comes with a demo in [./3d-specimen-viewer-demo](https://gitlab.ethz.ch/psa/photogrammetry-viewer/3d-specimen-viewer/-/tree/main/3d-specimen-viewer-demo?ref_type=heads).
