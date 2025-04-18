@@ -1,16 +1,18 @@
-import {LoaderProto} from '@react-three/fiber';
-import React, {FC} from 'react';
-import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader';
-import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
-import {OBJLoader} from 'three/examples/jsm/loaders/OBJLoader';
-import {PLYLoader} from 'three/examples/jsm/loaders/PLYLoader';
-import {STLLoader} from 'three/examples/jsm/loaders/STLLoader';
-import {XYZLoader} from 'three/examples/jsm/loaders/XYZLoader';
-import {truncate} from '../../utils/string-utils';
-import GLBViewer from '../GLBViewer/GLBViewer';
-import PhotogrammetryViewerWrapper from '../PhotogrammetryViewerWrapper/PhotogrammetryViewerWrapper';
-import ThreeViewer from '../ThreeViewer/ThreeViewer';
-import {SpecimenViewer3DWrapper} from './SpecimenViewer3D.styled';
+import React, { FC } from "react";
+import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader";
+import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader";
+import { STLLoader } from "three/examples/jsm/loaders/STLLoader";
+import { XYZLoader } from "three/examples/jsm/loaders/XYZLoader";
+import { truncate } from "../../utils/string-utils";
+import GLBViewer from "../GLBViewer/GLBViewer";
+import PhotogrammetryViewerWrapper from "../PhotogrammetryViewerWrapper/PhotogrammetryViewerWrapper";
+import ThreeViewer, {
+  LoaderProto,
+} from "../ThreeViewer/ThreeViewer";
+import { SpecimenViewer3DWrapper } from "./SpecimenViewer3D.styled";
+import { Group, Loader } from "three";
 
 interface SpecimenViewer3DProps {
   src: string;
@@ -19,11 +21,13 @@ interface SpecimenViewer3DProps {
 }
 
 const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
-    props: SpecimenViewer3DProps,
+  props: SpecimenViewer3DProps
 ) => {
   if (!props.src) {
     return (
-      <SpecimenViewer3DWrapper>No 3D file set to display.</SpecimenViewer3DWrapper>
+      <SpecimenViewer3DWrapper>
+        No 3D file set to display.
+      </SpecimenViewer3DWrapper>
     );
   }
 
@@ -32,11 +36,11 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
   // this is useful for when we have both local and remote files,
   // as well as to compensate for data URLs, for example.
   const relevantFileName: string =
-    props.fileName || props.src.split('/').pop() || '';
-  const fileEnding: string = relevantFileName.split('.').pop() as string;
+    props.fileName || props.src.split("/").pop() || "";
+  const fileEnding: string = relevantFileName.split(".").pop() as string;
   let fileType: string = fileEnding;
-  if (props.src.startsWith('data:') && !props.fileName) {
-    fileType = props.src.split(';')[0].split('/')[1] || '';
+  if (props.src.startsWith("data:") && !props.fileName) {
+    fileType = props.src.split(";")[0].split("/")[1] || "";
   }
 
   // Attempt to detect file type from content-type header if necessary
@@ -49,12 +53,12 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
     }
   }
 
-  let loader: LoaderProto<unknown> | null = null;
+  let loader: LoaderProto | null = null;
 
   // actually choose the appropriate loader or display component based on the file type
   switch (fileType.toLowerCase()) {
-    case 'gltf':
-    case 'glb':
+    case "gltf":
+    case "glb":
       loader = GLTFLoader;
       // for now, the model viewer from Google is better than what we do
       // -> use that one instead of the ThreeViewer
@@ -63,23 +67,23 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
           <GLBViewer src={props.src} />
         </SpecimenViewer3DWrapper>
       );
-    case 'obj':
+    case "obj":
       loader = OBJLoader;
       break;
-    case 'fbx':
+    case "fbx":
       loader = FBXLoader;
       break;
-    case 'ply':
+    case "ply":
       loader = PLYLoader;
       break;
-    case 'stl':
+    case "stl":
       loader = STLLoader;
       break;
-    case 'xyz':
+    case "xyz":
       loader = XYZLoader;
       break;
-    case 'p3v':
-    case 'zip':
+    case "p3v":
+    case "zip":
       // yay, we support 3D files in ZIP archives
       // in this particular format
       return (
@@ -90,25 +94,25 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
         </SpecimenViewer3DWrapper>
       );
     // also support some non-3D files, just because we can
-    case 'jpg':
-    case 'png':
-    case 'jpeg':
+    case "jpg":
+    case "png":
+    case "jpeg":
       return (
         <SpecimenViewer3DWrapper>
           <img src={props.src} alt={relevantFileName} />
         </SpecimenViewer3DWrapper>
       );
-    case 'mp4':
-    case 'ogv':
-    case 'webm':
+    case "mp4":
+    case "ogv":
+    case "webm":
       return (
         <SpecimenViewer3DWrapper>
           <video src={props.src} controls autoPlay />
         </SpecimenViewer3DWrapper>
       );
-    case 'mp3':
-    case 'wav':
-    case 'ogg':
+    case "mp3":
+    case "wav":
+    case "ogg":
       return (
         <SpecimenViewer3DWrapper>
           <audio src={props.src} controls autoPlay />
@@ -131,8 +135,8 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
   return (
     <SpecimenViewer3DWrapper>
       <p>SpecimenViewer3D Component.</p>
-      <p style={{color: 'red'}}>
-        Source with type "{fileType}" from "{truncate(props.src, 25, '…')}" is
+      <p style={{ color: "red" }}>
+        Source with type "{fileType}" from "{truncate(props.src, 25, "…")}" is
         currently not supported.
       </p>
     </SpecimenViewer3DWrapper>

@@ -1,34 +1,17 @@
 import { createComponent } from "@lit/react";
 import { PhotogrammetryViewer } from "@ulb-darmstadt/photogrammetry-viewer";
 import { PhotogrammetryViewerSettings } from "@ulb-darmstadt/photogrammetry-viewer/dist/public-settings";
-import fetchProgress, { FetchProgressInitOptions } from "fetch-progress";
 import React, { FC, useEffect, useState } from "react";
 import { unzip, ZipEntry } from "unzipit";
 import { truncate } from "../../utils/string-utils";
 import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 import { PhotogrammetryViewerWrapperWrapper } from "./PhotogrammetryViewerWrapper.styled";
+import { fetchOrLoadFromCache, cleanupCache } from "../../utils/network-utils";
+import { CommonZipFile, LocalZipFile } from "../../utils/remote-or-local-zip";
+import { RemoteZip } from "remote-zip";
 
 interface PhotogrammetryViewerWrapperProps {
   src: string;
-}
-
-/**
- * Convert a zip entry to an URL that can be used to load the file, e.g. using `fetch`.
- *
- * Note that this function returns a Promise that resolves to an object URL,
- * which is not automatically invalidated/revoked.
- * If you can, try to invalidate the URL when you're done with it.
- *
- * @param entry the zip entry to convert to an object (formerly data) URL
- * @returns
- */
-async function entryToURL(entry: ZipEntry): Promise<string> {
-  try {
-    return URL.createObjectURL(await entry.blob());
-  } catch (error) {
-    console.error(`Error reading entry: ${error}`, error);
-    throw error;
-  }
 }
 
 // translate the lit element to a react component
@@ -49,7 +32,7 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
    * @param hdr the path to the HDR (skybox) image
    */
   constructor(
-    private entries: { [key: string]: ZipEntry },
+    private zip: CommonZipFile,
     hdr: string | null
   ) {
     this.skyBoxImage = hdr;
@@ -63,11 +46,12 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
    * @param key the 2D image file name
    * @returns a promise to the 2D image file URL
    */
-  resolve2dFileURL(key: string): Promise<string> {
-    let file: ZipEntry | null = null;
-    const rootPath: string = Object.keys(this.entries)[0];
-    if (key in this.entries) {
-      file = this.entries[key];
+  async resolve2dFileURL(key: string): Promise<string> {
+    let filePath: string | null = null;
+    let entries = await this.zip.getFileList();
+    const rootPath: string = entries[0];
+    if (key in entries) {
+      filePath = key;
     } else {
       // the "in" operator should be much faster
       // than the search for the key as a substring in all keys
@@ -90,11 +74,11 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
         ".GIF",
       ];
 
-      for (const possiblePrefox of possiblePrefixes) {
+      for (const possiblePrefix of possiblePrefixes) {
         for (const possibleSuffix of possibleSuffixes) {
-          const possibleFile = possiblePrefox + key + possibleSuffix;
-          if (possibleFile in this.entries) {
-            file = this.entries[possibleFile];
+          const possibleFile = possiblePrefix + key + possibleSuffix;
+          if (possibleFile in entries) {
+            filePath = possibleFile;
             break;
           }
         }
@@ -102,87 +86,24 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
 
       // we did not find the target file in the zip with our default heuristics
       // => search for all files which contain the key in their name, use the first one
-      if (file == null) {
+      if (filePath == null) {
         // iterate keys of `entries` to find one containing `key`
-        for (const [entryKey, entry] of Object.entries(this.entries)) {
+        for (const entryKey of entries) {
           if (entryKey.includes(key)) {
-            file = entry;
+            filePath = entryKey;
             break;
           }
         }
       }
     }
-    if (file != null) {
-      console.log("Resolved 2D file " + key + " to path in ZIP: " + file.name);
-      return entryToURL(file);
+    if (filePath != null) {
+      console.log("Resolved 2D file " + key + " to path in ZIP: " + filePath);
+      return this.zip.getFileAsObjectURL(filePath);
     } else {
       // raise error
       throw new Error(`File not found in Zip: ${key}`);
     }
   }
-}
-
-/**
- * Fetch from an URL, and/or read from cache if available.
- * If not available, fetch from the URL and store in cache.
- *
- * @param url the URL to fetch
- * @param progressHandler the progress handler for fetch-progress
- * @returns
- */
-function fetchOrLoadFromCache(
-  url: string,
-  progressHandler: FetchProgressInitOptions
-): Promise<Response> {
-  return caches.open("photogrammetry-viewer-cache").then((cache) => {
-    return cache.match(url).then((response) => {
-      if (response) {
-        console.log("Using cached response for " + url);
-        return response;
-      }
-      return fetch(url)
-        .then(fetchProgress(progressHandler))
-        .then(async (response) => {
-          // only cache http and https schemes, others, such as data or blob, are not supported
-          // by the cache API
-          if (url.startsWith("http:") || url.startsWith("https:")) {
-            console.info("Caching response for " + url);
-            response.headers.append("cached-time", Date.now().toString());
-            try {
-              await cache.put(url, response.clone());
-            } catch (error) {
-              console.error(`Error caching response for ${url}:`, error);
-            }
-          }
-          return response;
-        });
-    });
-  });
-}
-
-/**
- * Delete outdated cache entries
- *
- * Since we use relatively large files, it's a good idea to periodically clean up the cache to make space.
- *
- * @returns
- */
-function cleanupCache() {
-  return caches.open("photogrammetry-viewer-cache").then((cache) => {
-    cache.matchAll().then((responses) => {
-      responses.forEach((response: Response) => {
-        const responseDate: number = parseInt(
-          response.headers.get("cached-time") ?? Date.now().toString()
-        );
-        // We assume 6 min of time to be an appropriate age to delete the cache entry
-        // It's a trade-off between cache efficiency and memory usage
-        if ((Date.now() - responseDate) / 1000 > 360) {
-          console.log("Deleting outdated cache entry for " + response.url);
-          cache.delete(response.url);
-        }
-      });
-    });
-  });
 }
 
 /**
@@ -232,104 +153,101 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
      */
     async function parseFile() {
       // load the zip file
-      fetchOrLoadFromCache(props.src, {
-        onProgress(progress) {
-          setStatus(`Downloading... ${Math.floor(progress.percentage)}%`);
-        },
-      })
-        // convert the zip file
-        .then((response) => {
-          return response.blob();
-        })
-        .then((blob) => {
-          setStatus("Decompressing...");
-
-          // actually unzip the file
-          unzip(blob)
-            .then(async ({ entries }) => {
-              setStatus("Parsing files...");
-              // find xml file in entries
-              let cameraFound: boolean = false;
-              let gltfFound: boolean = false;
-              console.log("Entries:", Object.keys(entries));
-              let hdr: string | null = null;
-              for (const [name, entry] of Object.entries(entries)) {
-                if (name.endsWith(".xml") && !cameraFound) {
-                  logAndSetStatus("Loading camera info from " + name + "...");
-                  try {
-                    setCameraXml(await entryToURL(entry));
-                  } catch (error: any) {
-                    handleError(error, "converting XML to base64");
-                  }
-                  cameraFound = true;
-                }
-
-                if (
-                  (name.endsWith(".gltf") || name.endsWith(".glb")) &&
-                  !gltfFound
-                ) {
-                  logAndSetStatus("Loading 3D image from " + name + "...");
-                  try {
-                    setGltfData(await entryToURL(entry));
-                  } catch (error: any) {
-                    handleError(error, "converting gltf to base64");
-                  }
-                  gltfFound = true;
-                }
-
-                if (gltfFound && cameraFound) {
-                  break;
-                }
-              }
-
-              setStatus("Looking for HDR image...");
-              // check whether there is a HDR image we can/want to use
-              const possibleHDRfiles = [
-                "hdr.jpg",
-                "hdr.jpeg",
-                "hdr.png",
-                "HDR.jpg",
-                "HDR.jpeg",
-                "HDR.png",
-              ];
-              for (const file of possibleHDRfiles) {
-                if (file in entries) {
-                  logAndSetStatus("Loading HDR image from " + file + "...");
-                  try {
-                    hdr = await entryToURL(entries[file]);
-                  } catch (error: any) {
-                    handleError(error, "converting HDR to base64");
-                  }
-                }
-              }
-
-              if (gltfFound && cameraFound) {
-                setViewerSettings(
-                  new MyPhotogrammetryViewerSettings(entries, hdr)
-                );
-
-                setStatus("Loaded.");
-                setLoaded(true);
-              } else {
-                let errorText: string =
-                  "Did not find required files in the package.";
-                if (!gltfFound) {
-                  errorText += "\n3D image data has not been found.";
-                }
-                if (!cameraFound) {
-                  errorText += "\nNo XML file with camera info has been found.";
-                }
-                setError(errorText);
-                console.log(gltfFound, cameraFound);
-              }
-            })
-            .catch((error) => {
-              handleError(error, "decompressing zip file");
-            });
-        })
-        .catch((error) => {
-          handleError(error, "loading file");
+      setStatus(`Downloading...`);
+      // first, try with the remote zip to save on bandwidth
+      let zip: CommonZipFile | null = null;
+      let fileList: string[] = [];
+      try {
+        zip = new RemoteZip(props.src);
+        fileList = await zip.getFileList();
+      } catch (error: any) {
+        // if the remote zip failed, try with the "local zip"
+        let response: Response = await fetchOrLoadFromCache(props.src, {
+          onProgress(progress) {
+            setStatus(`Downloading... ${Math.floor(progress.percentage)}%`);
+          },
         });
+        let blob = await response.blob();
+        zip = await LocalZipFile.create(blob);
+        fileList = await zip.getFileList();
+      }
+
+      setStatus("Parsing files...");
+      try {
+        // find xml file in entries
+        let cameraFound: boolean = false;
+        let gltfFound: boolean = false;
+        console.log("Entries: ", fileList);
+        let hdr: string | null = null;
+        for (const name of fileList) {
+          if (name.endsWith(".xml") && !cameraFound) {
+            logAndSetStatus("Loading camera info from " + name + "...");
+            try {
+              setCameraXml(await zip.getFileAsObjectURL(name));
+            } catch (error: any) {
+              handleError(error, "converting XML to base64");
+            }
+            cameraFound = true;
+          }
+
+          if ((name.endsWith(".gltf") || name.endsWith(".glb")) && !gltfFound) {
+            logAndSetStatus("Loading 3D image from " + name + "...");
+            try {
+              setGltfData(await zip.getFileAsObjectURL(name));
+            } catch (error: any) {
+              handleError(error, "converting gltf to base64");
+            }
+            gltfFound = true;
+          }
+
+          if (gltfFound && cameraFound) {
+            break;
+          }
+        }
+
+        setStatus("Looking for HDR image...");
+        // check whether there is a HDR image we can/want to use
+        const possibleHDRfiles = [
+          "hdr.jpg",
+          "hdr.jpeg",
+          "hdr.png",
+          "HDR.jpg",
+          "HDR.jpeg",
+          "HDR.png",
+        ];
+        for (const file of fileList) {
+          for (const possibleHDRFile of possibleHDRfiles) {
+            if (file.endsWith(possibleHDRFile)) {
+              logAndSetStatus("Loading HDR image from " + file + "...");
+              try {
+                hdr = await zip.getFileAsObjectURL(file);
+              } catch (error: any) {
+                handleError(error, "converting HDR to base64");
+              }
+              break;
+            }
+          }
+        }
+
+        if (gltfFound && cameraFound) {
+          setViewerSettings(new MyPhotogrammetryViewerSettings(zip, hdr));
+
+          setStatus("Loaded.");
+          setLoaded(true);
+        } else {
+          let errorText: string = "Did not find required files in the package.";
+          if (!gltfFound) {
+            errorText += "\n3D image data has not been found.";
+          }
+          if (!cameraFound) {
+            errorText += "\nNo XML file with camera info has been found.";
+          }
+          setError(errorText);
+          console.log(gltfFound, cameraFound);
+        }
+      } catch (error: any) {
+        handleError(error, "while parsing files");
+      }
     }
     if (!loaded) {
       parseFile();

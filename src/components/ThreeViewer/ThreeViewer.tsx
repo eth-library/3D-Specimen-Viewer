@@ -1,15 +1,21 @@
 /* eslint react/no-unknown-property: 0 */
 import {Html, OrbitControls, Text, useProgress} from '@react-three/drei';
-import {Canvas, LoaderProto, useLoader, useThree} from '@react-three/fiber';
+import {Canvas, ConstructorRepresentation, useLoader, useThree} from '@react-three/fiber';
 import {folder, useControls} from 'leva';
 import React, {FC, Suspense} from 'react';
 import {Box3, Scene, Vector3} from 'three';
 import LoadingIndicator from '../LoadingIndicator/LoadingIndicator';
 import {ThreeViewerWrapper} from './ThreeViewer.styled';
+import * as THREE from 'three';
+
+// as copied from node_modules/@react-three/fiber/dist/declarations/src/core/hooks.d.ts
+type InputLike = string | string[] | string[][] | Readonly<string | string[] | string[][]>;
+type LoaderLike = THREE.Loader<any, InputLike>;
+export type LoaderProto = LoaderLike | ConstructorRepresentation<LoaderLike>;
 
 interface ThreeViewerProps {
   src: string;
-  loader: LoaderProto<unknown>;
+  loader: LoaderProto;
 }
 
 // progress bar while loading the model
