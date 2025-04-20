@@ -8,45 +8,54 @@ import packageJson from "./package.json" with { type: "json" };
 import postcss from "rollup-plugin-postcss";
 
 import terser from "@rollup/plugin-terser";
-import peerDepsExternal from 'rollup-plugin-peer-deps-external';
+import peerDepsExternal from "rollup-plugin-peer-deps-external";
 
+// Extract the output directories
+const esmDir = path.dirname(packageJson.module);
+const cjsDir = path.dirname(packageJson.main);
 
 export default [
   {
     input: "src/index.ts",
-    output: 
-      [
+    output: [
       {
-        file: packageJson.module,
+        dir: esmDir,
         format: "esm",
         sourcemap: true,
-      }],
+        entryFileNames: path.basename(packageJson.module),
+      },
+    ],
     plugins: [
       peerDepsExternal(),
-
       resolve(),
       commonjs(),
-      typescript({ tsconfig: "./tsconfig.json", compilerOptions: { declaration: true, declarationDir: path.dirname(packageJson.module) } }),
-
+      typescript({
+        tsconfig: "./tsconfig.json",
+        outDir: esmDir,
+        declaration: true,
+        declarationDir: esmDir,
+      }),
       terser(),
     ],
   },
   {
     input: "src/index.ts",
-    output: 
-      [
-        {
-        file: packageJson.main,
+    output: [
+      {
+        dir: cjsDir,
         format: "cjs",
         sourcemap: true,
-      }],
+        entryFileNames: path.basename(packageJson.main),
+      },
+    ],
     plugins: [
       peerDepsExternal(),
-
       resolve(),
       commonjs(),
-      typescript({ tsconfig: "./tsconfig.json" }),
-
+      typescript({
+        tsconfig: "./tsconfig.json",
+        outDir: cjsDir,
+      }),
       terser(),
     ],
   },
