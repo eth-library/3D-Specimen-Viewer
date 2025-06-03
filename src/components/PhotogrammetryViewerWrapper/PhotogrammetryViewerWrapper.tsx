@@ -35,7 +35,10 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
     private zip: CommonZipFile,
     hdr: string | null
   ) {
-    this.skyBoxImage = hdr;
+    // disable skybox image for now, 
+    // since we first have to detect their validity 
+    // (google model viewer crashes otherwise, e.g. with png files, that are not obviously HDR)
+    // this.skyBoxImage = hdr;
   }
 
   skyBoxImage: string | null;
