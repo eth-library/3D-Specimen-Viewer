@@ -2,13 +2,12 @@ import { createComponent } from "@lit/react";
 import { PhotogrammetryViewer } from "@ulb-darmstadt/photogrammetry-viewer";
 import { PhotogrammetryViewerSettings } from "@ulb-darmstadt/photogrammetry-viewer/dist/public-settings";
 import React, { FC, useEffect, useState } from "react";
-import { unzip, ZipEntry } from "unzipit";
+import { RemoteZip } from "remote-zip";
+import { cleanupCache, fetchOrLoadFromCache } from "../../utils/network-utils";
+import { CommonZipFile, LocalZipFile } from "../../utils/remote-or-local-zip";
 import { truncate } from "../../utils/string-utils";
 import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 import { PhotogrammetryViewerWrapperWrapper } from "./PhotogrammetryViewerWrapper.styled";
-import { fetchOrLoadFromCache, cleanupCache } from "../../utils/network-utils";
-import { CommonZipFile, LocalZipFile } from "../../utils/remote-or-local-zip";
-import { RemoteZip } from "remote-zip";
 
 interface PhotogrammetryViewerWrapperProps {
   src: string;
@@ -41,7 +40,7 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
     // this.skyBoxImage = hdr;
   }
 
-  skyBoxImage: string | null;
+  skyBoxImage: string | null = null;
 
   /**
    * Loads a 2D image file from the ZIP file, returns its content as an URL
