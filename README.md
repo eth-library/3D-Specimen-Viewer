@@ -138,6 +138,8 @@ return (
 )
 ```
 
+Optionally, you may also pass the parameter `fileName` and/or `fileType` to help determine the type of 3D file specified.
+
 ## Demo
 
 This repository comes with a demo in [./3d-specimen-viewer-demo](https://gitlab.ethz.ch/psa/photogrammetry-viewer/3d-specimen-viewer/-/tree/main/3d-specimen-viewer-demo?ref_type=heads).
