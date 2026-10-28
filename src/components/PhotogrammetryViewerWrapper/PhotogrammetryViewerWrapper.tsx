@@ -32,7 +32,7 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
    */
   constructor(
     private zip: CommonZipFile,
-    hdr: string | null
+    hdr: string | null,
   ) {
     // disable skybox image for now,
     // since we first have to detect their validity
@@ -115,7 +115,7 @@ class MyPhotogrammetryViewerSettings implements PhotogrammetryViewerSettings {
  * @returns
  */
 const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
-  props: PhotogrammetryViewerWrapperProps
+  props: PhotogrammetryViewerWrapperProps,
 ) => {
   const [loaded, setLoaded] = useState<boolean>(false);
   const [status, setStatus] = useState<string>("Downloading...");
@@ -280,7 +280,6 @@ const PhotogrammetryViewerWrapper: FC<PhotogrammetryViewerWrapperProps> = (
           src3D={gltfData}
           srcScanInformation={cameraXml}
           viewSettings={viewerSettings}
-          isYupTransformApplied={true}
         />
       </PhotogrammetryViewerWrapperWrapper>
     );

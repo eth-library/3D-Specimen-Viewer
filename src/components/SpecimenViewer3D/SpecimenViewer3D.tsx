@@ -12,12 +12,12 @@ import ThreeViewer, {
   LoaderProto,
 } from "../ThreeViewer/ThreeViewer";
 import { SpecimenViewer3DWrapper } from "./SpecimenViewer3D.styled";
-import { Group, Loader } from "three";
 
 interface SpecimenViewer3DProps {
   src: string;
   // data?: ArrayBuffer;
   fileName?: string | null;
+  fileType?: string | null; // allow manually passing the file type (extension or MIME-like)
 }
 
 const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
@@ -35,12 +35,29 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
   // we allow multiple paths to detect the file type from the URL
   // this is useful for when we have both local and remote files,
   // as well as to compensate for data URLs, for example.
+  
+  // Clean the URL by removing query parameters and hash fragments
+  const cleanUrl = props.src.split('?')[0].split('#')[0];
   const relevantFileName: string =
-    props.fileName || props.src.split("/").pop() || "";
-  const fileEnding: string = relevantFileName.split(".").pop() as string;
-  let fileType: string = fileEnding;
-  if (props.src.startsWith("data:") && !props.fileName) {
-    fileType = props.src.split(";")[0].split("/")[1] || "";
+    props.fileName || cleanUrl.split("/").pop() || "";
+
+  // Determine fileType with precedence: manual prop > auto-detection
+  let fileType: string = "";
+  const providedType = (props.fileType ?? "").trim();
+
+  if (providedType) {
+    // Accept either extension-like ("glb") or MIME-like ("model/gltf-binary")
+    const maybeSubtype = providedType.includes("/")
+      ? providedType.split("/")[1]
+      : providedType;
+    fileType = maybeSubtype || "";
+  } else {
+    // Fallback to file name or data URL-derived type
+    const fileEnding: string = (relevantFileName.split(".").pop() as string) || "";
+    fileType = fileEnding;
+    if (props.src.startsWith("data:") && !props.fileName) {
+      fileType = props.src.split(";")[0].split("/")[1] || "";
+    }
   }
 
   // Attempt to detect file type from content-type header if necessary
@@ -51,6 +68,18 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
     if (match && match.length > 1) {
       fileType = match[1];
     }
+  }
+
+  // Normalize some known subtypes to the expected extensions
+  switch ((fileType || "").toLowerCase()) {
+    case "gltf-binary":
+      fileType = "glb";
+      break;
+    case "gltf+json":
+      fileType = "gltf";
+      break;
+    default:
+      break;
   }
 
   let loader: LoaderProto | null = null;
@@ -136,7 +165,7 @@ const SpecimenViewer3D: FC<SpecimenViewer3DProps> = (
     <SpecimenViewer3DWrapper>
       <p>SpecimenViewer3D Component.</p>
       <p style={{ color: "red" }}>
-        Source with type "{fileType}" from "{truncate(props.src, 25, "…")}" is
+        Source with type "{fileType}" from "{truncate(props.src, 50, "…")}" is
         currently not supported.
       </p>
     </SpecimenViewer3DWrapper>
