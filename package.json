@@ -1,10 +1,6 @@
 {
   "name": "3d-specimen-viewer",
-<<<<<<< HEAD
-  "version": "2.0.4",
-=======
-  "version": "2.0.7",
->>>>>>> b8bba0a595969762eaa6c3604db46c5b9a5ea86e
+  "version": "2.0.8",
   "repository": {
     "type": "git",
     "url": "git@gitlab.ethz.ch:psa/photogrammetry-viewer/3d-specimen-viewer.git"
@@ -12,7 +8,6 @@
   "author": "Tim Bernhard <tim@bernhard-webstudio.ch>",
   "license": "MIT",
   "dependencies": {
-<<<<<<< HEAD
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "9.x",
     "fetch-progress": "github:GenieTim/fetch-progress",
@@ -23,29 +18,16 @@
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^29.0.3",
-=======
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "9.x",
-    "fetch-progress": "github:GenieTim/fetch-progress",
-    "leva": "^0.10.1",
-    "react-spinners": "^0.17.0",
-    "remote-zip": "^0.0.5",
-    "unzipit": "^2.0.1"
-  },
-  "devDependencies": {
-    "@rollup/plugin-commonjs": "^29.0.2",
->>>>>>> b8bba0a595969762eaa6c3604db46c5b9a5ea86e
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.0",
     "@rollup/plugin-typescript": "^12.3.0",
     "@types/jest": "^30.0.0",
-<<<<<<< HEAD
     "@types/react": "^19.3",
     "@types/react-dom": "^19.3",
     "@typescript-eslint/eslint-plugin": "^8.70.0",
     "@typescript-eslint/parser": "^8.70.0",
-    "@ulb-darmstadt/photogrammetry-viewer": "github:BernhardWebstudio/photogrammetry-viewer",
-    "eslint": "^10.10.0",
+    "@ulb-darmstadt/photogrammetry-viewer": "github:BernhardWebstudio/photogrammetry-viewer#464a7bab3663bc5b0a01cd596f4e8cfce19c991e",
+    "eslint": "^9.25.0",
     "eslint-config-google": "^0.14.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -57,27 +39,7 @@
     "rollup-plugin-postcss": "^4.0.2",
     "ts-jest": "^29.4.12",
     "tslib": "^2.8.1",
-    "typescript": "^7.0.2"
-=======
-    "@types/react": "^19.2",
-    "@types/react-dom": "^19.2",
-    "@typescript-eslint/eslint-plugin": "^8.59.2",
-    "@typescript-eslint/parser": "^8.59.2",
-    "@ulb-darmstadt/photogrammetry-viewer": "github:BernhardWebstudio/photogrammetry-viewer#464a7bab3663bc5b0a01cd596f4e8cfce19c991e",
-    "eslint": "^9.25.0",
-    "eslint-config-google": "^0.14.0",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "jest": "^30.3.0",
-    "postcss": "^8.5.14",
-    "rollup": "^4.60.3",
-    "rollup-plugin-dts": "^6.4.1",
-    "rollup-plugin-peer-deps-external": "^2.2.4",
-    "rollup-plugin-postcss": "^4.0.2",
-    "ts-jest": "^29.4.9",
-    "tslib": "^2.8.1",
-    "typescript": "^6.0.3"
->>>>>>> b8bba0a595969762eaa6c3604db46c5b9a5ea86e
+    "typescript": "^5.8.3"
   },
   "peerDependencies": {
     "@google/model-viewer": "^4.2.0",
