@@ -17,9 +17,9 @@
     "unzipit": "^2.1.1"
   },
   "devDependencies": {
-    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-terser": "^1.0.2",
+    "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.3.1",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.3",
@@ -33,7 +33,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "jest": "^30.5.2",
     "postcss": "^8.5.34",
-    "rollup": "^4.69.0",
+    "rollup": "^4.70.0",
     "rollup-plugin-dts": "^6.5.1",
     "rollup-plugin-peer-deps-external": "^2.2.4",
     "rollup-plugin-postcss": "^4.0.2",
