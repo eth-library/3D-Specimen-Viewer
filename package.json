@@ -27,7 +27,7 @@
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",
     "@ulb-darmstadt/photogrammetry-viewer": "github:BernhardWebstudio/photogrammetry-viewer#464a7bab3663bc5b0a01cd596f4e8cfce19c991e",
-    "eslint": "^10.17.0",
+    "eslint": "^9.39.5",
     "eslint-config-google": "^0.14.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -39,13 +39,13 @@
     "rollup-plugin-postcss": "^4.0.2",
     "ts-jest": "^29.4.15",
     "tslib": "^2.9.1",
-    "typescript": "^7.0.2"
+    "typescript": "^6.0.3"
   },
   "peerDependencies": {
     "@google/model-viewer": "^4.4.0",
     "@lit/react": "^1.0.8",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "styled-components": "^6.7.0",
     "three": "0.x"
   },
