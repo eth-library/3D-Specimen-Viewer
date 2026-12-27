@@ -1,5 +1,6 @@
 import fetchProgress, { FetchProgressInitOptions } from "fetch-progress";
 
+const CACHE_NAME = "photogrammetry-viewer-cache";
 
 /**
  * Fetch from an URL, and/or read from cache if available.
@@ -9,34 +10,30 @@ import fetchProgress, { FetchProgressInitOptions } from "fetch-progress";
  * @param progressHandler the progress handler for fetch-progress
  * @returns
  */
-export function fetchOrLoadFromCache(
+export async function fetchOrLoadFromCache(
   url: string,
   progressHandler: FetchProgressInitOptions
 ): Promise<Response> {
-  return caches.open("photogrammetry-viewer-cache").then((cache) => {
-    return cache.match(url).then((response) => {
-      if (response) {
-        console.log("Using cached response for " + url);
-        return response;
-      }
-      return fetch(url)
-        .then(fetchProgress(progressHandler))
-        .then(async (response) => {
-          // only cache http and https schemes, others, such as data or blob, are not supported
-          // by the cache API
-          if (url.startsWith("http:") || url.startsWith("https:")) {
-            console.info("Caching response for " + url);
-            response.headers.append("cached-time", Date.now().toString());
-            try {
-              await cache.put(url, response.clone());
-            } catch (error) {
-              console.error(`Error caching response for ${url}:`, error);
-            }
-          }
-          return response;
-        });
-    });
-  });
+  const cache = await caches.open(CACHE_NAME);
+  const cachedResponse = await cache.match(url);
+  if (cachedResponse) {
+    console.log("Using cached response for " + url);
+    return cachedResponse;
+  }
+
+  const response = await fetch(url).then(fetchProgress(progressHandler));
+  // only cache http and https schemes, others, such as data or blob, are not supported
+  // by the cache API
+  if (url.startsWith("http:") || url.startsWith("https:")) {
+    console.info("Caching response for " + url);
+    response.headers.append("cached-time", Date.now().toString());
+    try {
+      await cache.put(url, response.clone());
+    } catch (error) {
+      console.error(`Error caching response for ${url}:`, error);
+    }
+  }
+  return response;
 }
 
 /**
@@ -46,20 +43,20 @@ export function fetchOrLoadFromCache(
  *
  * @returns
  */
-export function cleanupCache() {
-  return caches.open("photogrammetry-viewer-cache").then((cache) => {
-    cache.matchAll().then((responses) => {
-      responses.forEach((response: Response) => {
-        const responseDate: number = parseInt(
-          response.headers.get("cached-time") ?? Date.now().toString()
-        );
-        // We assume 6 min of time to be an appropriate age to delete the cache entry
-        // It's a trade-off between cache efficiency and memory usage
-        if ((Date.now() - responseDate) / 1000 > 360) {
-          console.log("Deleting outdated cache entry for " + response.url);
-          cache.delete(response.url);
-        }
-      });
-    });
-  });
+export async function cleanupCache() {
+  const cache = await caches.open(CACHE_NAME);
+  // go by the requests, since the stored responses do not know their URL:
+  // they were created by fetch-progress, not directly by `fetch`
+  for (const request of await cache.keys()) {
+    const response = await cache.match(request);
+    const responseDate: number = parseInt(
+      response?.headers.get("cached-time") ?? Date.now().toString()
+    );
+    // We assume 6 min of time to be an appropriate age to delete the cache entry
+    // It's a trade-off between cache efficiency and memory usage
+    if ((Date.now() - responseDate) / 1000 > 360) {
+      console.log("Deleting outdated cache entry for " + request.url);
+      await cache.delete(request);
+    }
+  }
 }

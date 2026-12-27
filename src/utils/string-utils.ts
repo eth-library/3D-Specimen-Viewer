@@ -9,7 +9,7 @@
  */
 export const truncate = function(
     fullStr: string,
-    strLen: int,
+    strLen: number,
     separator: string | null = null,
 ): string {
   if (fullStr.length <= strLen) return fullStr;
@@ -22,8 +22,8 @@ export const truncate = function(
   const backChars = Math.floor(charsToShow / 2);
 
   return (
-    fullStr.substr(0, frontChars) +
+    fullStr.slice(0, frontChars) +
     separator +
-    fullStr.substr(fullStr.length - backChars)
+    fullStr.slice(fullStr.length - backChars)
   );
 };

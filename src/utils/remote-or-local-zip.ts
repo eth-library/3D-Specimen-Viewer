@@ -1,5 +1,4 @@
-import { RemoteZip } from "remote-zip";
-import { unzip, ZipEntry, ZipInfo } from "unzipit";
+import { unzip, ZipInfo } from "unzipit";
 
 export interface CommonZipFile {
   /**
@@ -23,28 +22,17 @@ export interface CommonZipFile {
 }
 
 export class LocalZipFile implements CommonZipFile {
-  private zipInfo: ZipInfo | null = null;
+  private constructor(private zipInfo: ZipInfo) {}
 
-  private constructor() {}
+  public static async create(blob: Blob): Promise<LocalZipFile> {
+    return new LocalZipFile(await unzip(blob));
+  }
+
   async getFileList(): Promise<string[]> {
-    if (this.zipInfo == null) {
-      throw new Error("Zip file not initialized");
-    }
-
     return Object.keys(this.zipInfo.entries);
   }
 
-  public static async create(blob: Blob): Promise<LocalZipFile> {
-    const zipFile = new LocalZipFile();
-    zipFile.zipInfo = await unzip(blob);
-    return zipFile;
-  }
-
   async getFileAsObjectURL(filename: string): Promise<string> {
-    if (this.zipInfo == null) {
-      throw new Error("Zip file not initialized");
-    }
-
     return URL.createObjectURL(await this.zipInfo.entries[filename].blob());
   }
 }

@@ -12,7 +12,6 @@ import React from 'react';
 function App() {
   const [model, setModel] = useState<string>('');
   const [fileName, setFileName] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
 
   const query = new URLSearchParams(window.location.search);
   const asset: string | null = query.get('asset');
@@ -28,40 +27,18 @@ function App() {
 
   /**
    * When a file was selected, this function is called.
-   * It sets the model state with the file content as a data or object URL.
+   * It sets the model state with the file content as an object URL.
    *
    * @param event the event that was triggered by the file selection
    * @returns void
    */
   function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    setLoading(true);
-    if (event.target.files == null) {
-      return;
-    }
-    const file = event.target.files[0];
+    const file = event.target.files?.[0];
     if (file) {
       setFileName(file.name);
-      // const reader = new FileReader();
-      // reader.onloadend = () => {
-      //   console.log(reader, file);
-      //   setModel(reader.result as string);
-      //   setLoading(false);
-      // };
-      // reader.readAsDataURL(file);
       setModel(URL.createObjectURL(file));
-      setLoading(false);
     }
   }
-
-  /**
-   * The component that displays the 3D model.
-   */
-  const Model = () => {
-    if (!loading) {
-      return <SpecimenViewer3D src={model} fileName={fileName} />;
-    }
-    return <div>Loading file...</div>;
-  };
 
   return (
     <div className="App full-height">
@@ -75,7 +52,7 @@ function App() {
       </div>
       <hr />
 
-      <Model />
+      <SpecimenViewer3D src={model} fileName={fileName} />
     </div>
   );
 }
