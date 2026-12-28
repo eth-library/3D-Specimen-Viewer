@@ -8,16 +8,14 @@
     "skipLibCheck": true,
 
     // Added
+    "rootDir": "src",
     "jsx": "react",
     "module": "ESNext",
-    // "declaration": true,
-    // "declarationDir": "types",
-    // "declarationMap": true,
     "sourceMap": true,
     "outDir": "dist",
     "moduleResolution": "node",
-    "allowSyntheticDefaultImports": true//,
-    // "emitDeclarationOnly": true
+    "allowSyntheticDefaultImports": true,
+    "ignoreDeprecations": "6.0"
   },
   "include": ["src"]
 }

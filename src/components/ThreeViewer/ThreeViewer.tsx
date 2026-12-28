@@ -1,65 +1,109 @@
 /* eslint react/no-unknown-property: 0 */
-import {Html, OrbitControls, Text, useProgress} from '@react-three/drei';
-import {Canvas, ConstructorRepresentation, useLoader, useThree} from '@react-three/fiber';
+import {OrbitControls, Text, useProgress} from '@react-three/drei';
+import {Canvas, useLoader, useThree} from '@react-three/fiber';
 import {folder, useControls} from 'leva';
-import React, {FC, Suspense} from 'react';
-import {Box3, Scene, Vector3} from 'three';
+import React, {FC, Suspense, useLayoutEffect, useMemo, useState} from 'react';
+import {
+  Box3,
+  BufferGeometry,
+  Mesh,
+  MeshStandardMaterial,
+  Points,
+  PointsMaterial,
+  Scene,
+  Vector3,
+} from 'three';
+import {STLLoader} from 'three/examples/jsm/loaders/STLLoader';
 import LoadingIndicator from '../LoadingIndicator/LoadingIndicator';
-import {ThreeViewerWrapper} from './ThreeViewer.styled';
-import * as THREE from 'three';
+import {LoadingOverlay, ThreeViewerWrapper} from './ThreeViewer.styled';
 
-// as copied from node_modules/@react-three/fiber/dist/declarations/src/core/hooks.d.ts
-type InputLike = string | string[] | string[][] | Readonly<string | string[] | string[][]>;
-type LoaderLike = THREE.Loader<any, InputLike>;
-export type LoaderProto = LoaderLike | ConstructorRepresentation<LoaderLike>;
+export type LoaderProto = Parameters<typeof useLoader>[0];
 
 interface ThreeViewerProps {
   src: string;
   loader: LoaderProto;
 }
 
-// progress bar while loading the model
+// progress bar while loading the model, to be rendered outside of the canvas
 const ProgressView = () => {
   const {progress} = useProgress();
   return (
-    <Html
-      center
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
+    <LoadingOverlay>
       <LoadingIndicator statusMessage={progress + '% loaded'} />
-    </Html>
+    </LoadingOverlay>
   );
+};
+
+interface SuspenseReporterProps {
+  onChange: (suspended: boolean) => void;
+}
+
+/**
+ * Suspense fallback, which only reports whether it is currently shown.
+ *
+ * This way, the progress can be rendered as a sibling of the canvas, instead of with drei's
+ * `Html` inside of it. The latter unmounts its own React root synchronously while React
+ * is still rendering, which React logs as an error.
+ */
+const SuspenseReporter: FC<SuspenseReporterProps> = ({onChange}) => {
+  useLayoutEffect(() => {
+    onChange(true);
+    return () => onChange(false);
+  }, [onChange]);
+  return null;
+};
+
+/**
+ * Some loaders (STL, PLY, XYZ) return a bare geometry, which cannot be rendered on its own.
+ * Wrap it in a mesh if it describes a surface, or in a point cloud otherwise.
+ *
+ * @param geometry the geometry as returned by the loader
+ * @param isSurface whether the vertices are known to form triangles, even without an index
+ * @return the object to add to the scene
+ */
+const wrapGeometry = (
+    geometry: BufferGeometry,
+    isSurface: boolean,
+): Mesh | Points => {
+  const vertexColors = geometry.hasAttribute('color');
+
+  if (!isSurface && geometry.index === null) {
+    // fixed size in pixels, as we do not know the scale of the model
+    return new Points(
+        geometry,
+        new PointsMaterial({size: 2, sizeAttenuation: false, vertexColors}),
+    );
+  }
+
+  if (!geometry.hasAttribute('normal')) {
+    // without normals, the lights have no effect and the mesh would be black
+    geometry.computeVertexNormals();
+  }
+  return new Mesh(geometry, new MeshStandardMaterial({vertexColors}));
 };
 
 // the 3D model component, uses the provided loader to load the model
 const Model: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
   // reference the camera to set appropriate positions
-  const {camera} = useThree();
+  const camera = useThree((state) => state.camera);
 
-  const modelLoaded = useLoader(props.loader, props.src);
+  const loaderResult = useLoader(props.loader, props.src);
+  const modelLoaded = useMemo(
+      () =>
+        // STL files always contain triangles, but the loader does not index them
+        loaderResult?.isBufferGeometry ?
+          wrapGeometry(loaderResult, props.loader === STLLoader) :
+          loaderResult,
+      [loaderResult, props.loader],
+  );
 
-  // depending on the loader / the file type, a different primitive is returned
-  let sceneObj: any = null;
-  if (modelLoaded instanceof Scene) {
-    sceneObj = modelLoaded;
-  } else if (modelLoaded.scene && modelLoaded.scene instanceof Scene) {
-    sceneObj = modelLoaded.scene;
-  } else if (
-    typeof modelLoaded == 'object' &&
-    !Array.isArray(modelLoaded) &&
-    modelLoaded !== null
-  ) {
-    // fallback as long as the loaded model is an object
-    sceneObj = modelLoaded;
-  }
+  // depending on the loader / the file type, the scene may be wrapped in another object
+  const sceneObj = modelLoaded.scene instanceof Scene ? modelLoaded.scene : modelLoaded;
+  const isRenderable = typeof sceneObj === 'object' && !Array.isArray(sceneObj);
 
-  if (sceneObj !== null) {
+  // only when the model changes: this traverses the entire model, and moves the camera
+  useLayoutEffect(() => {
+    if (!isRenderable) return;
     // try to find where to look from, such that the entire model is visible
     try {
       const box = new Box3().setFromObject(sceneObj);
@@ -68,15 +112,13 @@ const Model: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
 
       camera.position.set(center.x, center.y, center.z + size * 1.25);
       camera.lookAt(center);
-      console.log('Calculated bounding box of model, re-set camera', {
-        box: box,
-        size: size,
-        center: center,
-      });
+      console.log('Calculated bounding box of model, re-set camera', {box, size, center});
     } catch (error) {
       console.error('Error calculating bounding box of model', error);
     }
+  }, [sceneObj, isRenderable, camera]);
 
+  if (isRenderable) {
     return <primitive object={sceneObj} scale={1} />;
   }
 
@@ -102,6 +144,8 @@ const Model: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
  * @returns
  */
 const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+
   // setup the controls using leva
   const {
     ambientIntensity,
@@ -149,7 +193,7 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
           height: '100%',
         }}
       >
-        <Suspense fallback={<ProgressView />}>
+        <Suspense fallback={<SuspenseReporter onChange={setIsLoading} />}>
           <ambientLight intensity={ambientIntensity} color={ambientColor} />
           <directionalLight
             intensity={directionalIntensity}
@@ -159,6 +203,7 @@ const ThreeViewer: FC<ThreeViewerProps> = (props: ThreeViewerProps) => {
           <OrbitControls />
         </Suspense>
       </Canvas>
+      {isLoading && <ProgressView />}
     </ThreeViewerWrapper>
   );
 };
